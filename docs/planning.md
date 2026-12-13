@@ -8,9 +8,11 @@ Snow MCP follows the same frame as the other MCP servers (AzDO, SonarQube, Polar
 |---|---|---|
 | **1** | **Spike 2: session outside the browser** ([docs/spikes/02-session-outside-browser.md](spikes/02-session-outside-browser.md)) | – |
 | 2 | Architecture decision from the spike result (stdio only, or stdio plus pipe service) | 1 |
-| 3 | Concept document, same structure as Polarion | 2 |
+| 3 | Concept document: finish the draft (architecture, open points) | 2 |
 | 4 | OpenSpec, pipelines, docs as in AzDO MCP; client page copied 1:1 from AzDO-mcp #7 | 3 |
 | 5 | Implementation | 4 |
+
+Concept (draft, all decisions and open points): [docs/concept/snow-mcp-concept.md](concept/snow-mcp-concept.md).
 
 Spike 1 (browser session reaches the REST APIs) is done: [docs/spikes/01-browser-session-access.md](spikes/01-browser-session-access.md).
 
