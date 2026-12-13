@@ -1,0 +1,110 @@
+# Development
+
+## Requirements
+
+| Tool | Version / note |
+|---|---|
+| Windows | x64. The WPF app and the signing can only be run and checked on Windows. |
+| .NET SDK | as in [`global.json`](../global.json) (10.0.403 or a newer feature band; needed for `SnowMcp.slnx`). |
+| PowerShell | 7 (`pwsh`) for the scripts in `build/` |
+| Node.js | 22, only for `openspec validate` |
+| Python | 3, only for `build/check-licenses.py` |
+| GitHub CLI | `gh`, only for the repository setup (owner) |
+| Git | – |
+
+## Build and test
+
+```powershell
+dotnet restore SnowMcp.slnx
+dotnet build SnowMcp.slnx -c Release
+dotnet test --solution SnowMcp.slnx -c Release
+openspec validate --all --strict
+python3 build/check-licenses.py SnowMcp.slnx   # no GPL/AGPL dependency
+```
+
+The tests (xUnit v3) run through Microsoft.Testing.Platform (`global.json`); they need neither a ServiceNow instance
+nor admin rights. `dotnet run --project tests/SnowMcp.Tests` runs the same tests. `Directory.Build.props` turns on
+the .NET analyzers (`latest-recommended`) and the code style rules of `.editorconfig`; every finding breaks the
+build. Rules are suppressed only in `.editorconfig`, with a reason. `EnableWindowsTargeting` is set, so the whole
+solution also builds on Linux or WSL with a Linux SDK; do not mix the Windows and the Linux SDK in the same clone
+(they overwrite each other's `obj/`).
+
+## Workflows
+
+| Workflow | Trigger | Jobs and result |
+|---|---|---|
+| [CI](../.github/workflows/ci.yml) | push to `main`, pull request, manual | `Build and test (Windows)`: restore, build (warnings as errors), tests, failed tests as annotations, artifact `test-results-Windows`. `OpenSpec validate`: `openspec validate --all --strict`. Both are required checks for `main`. `Core tests (Linux) and licences`: build and tests on Linux, `build/check-licenses.py`. |
+| [Security](../.github/workflows/security.yml) | push to `main`, pull request, weekly, manual | `CodeQL (C#)` and `SCA (dependencies)`: CycloneDX SBOM of `build/sbom.slnf`, Grype scan, fails on high or critical. Not required by the ruleset. |
+| [Signing test](../.github/workflows/signing-test.yml) | pull request that changes `src/SnowMcp.Manager`, the workflow or `dotnet-tools.json`; manual | signs `SnowMcp.Manager.exe` with a self-signed test certificate (trusted only on the runner) and checks that a patched, an unsigned and a foreign-signed executable fail. Publishes nothing, needs no secret. |
+
+## Repository setup
+
+The GitHub settings of the repository are code: `build/RepositoryState.ps1` holds the desired state (settings,
+security features, Actions settings, ruleset "main protection"), `build/Setup-Repository.ps1` applies it and
+`build/Test-RepositorySetup.ps1` audits it read-only. Only the owner runs them, locally, with `gh` admin rights; the
+Claude Code command `/setup-repository` walks through it.
+
+```powershell
+pwsh ./build/Setup-Repository.ps1 -WhatIf          # dry run, no write request
+pwsh ./build/Setup-Repository.ps1                  # apply, create or reuse the signing certificate, audit
+pwsh ./build/Test-RepositorySetup.ps1              # audit only: one OK/DIFF line per setting, exit code 1 on DIFF
+```
+
+| Parameter of `Setup-Repository.ps1` | Meaning |
+|---|---|
+| `-Repository` | default `trosinde/snow-mcp` |
+| `-SkipSigning` | GitHub settings only |
+| `-SigningOnly` | certificate and secrets only |
+| `-RenewCertificate` | create a new certificate and overwrite the secrets |
+
+The signing certificate `CN=Snow MCP Manager` (RSA 3072, SHA-256, 3 years) is created in memory. Its PFX and a
+random password go to the secrets `SIGNING_PFX_BASE64` and `SIGNING_PFX_PASSWORD` through stdin of
+`gh secret set`; only the public part is written, to `build/signing/SnowMcp.cer`. Nothing is put into a certificate
+store, no PFX is written to disk.
+
+## Project layout
+
+```text
+src/
+  SnowMcp.Core/           shared logic, ServiceNow client later (net10.0)
+  SnowMcp.Server/         snow-mcp.exe, MCP server "servicenow" (net10.0)
+  SnowMcp.Manager.Core/   view models and services of the Manager (net10.0, testable)
+  SnowMcp.Manager/        WPF tray app SnowMcp.Manager.exe (net10.0-windows)
+tests/
+  SnowMcp.Tests/          xUnit v3 (Microsoft.Testing.Platform)
+build/
+  RepositoryState.ps1     desired GitHub repository state
+  Setup-Repository.ps1    applies it, creates the signing certificate
+  Test-RepositorySetup.ps1  read-only audit
+  check-licenses.py       no GPL/AGPL dependency
+  sbom.slnf               shipped projects for the SBOM
+  signing/SnowMcp.cer     public part of the signing certificate
+docs/
+  planning.md             scope and decisions (source of truth)
+openspec/                 requirements, decisions, tasks (spec-driven)
+```
+
+## Way of working: spec-driven with OpenSpec
+
+Every feature starts as a requirement with scenarios, not as code.
+
+1. Create a change in `openspec/changes/<change>/`: `proposal.md`, `design.md`, `tasks.md` and the spec deltas in
+   `specs/`.
+2. `openspec validate --all --strict` must pass.
+3. Implement the tasks from `tasks.md` and tick them off, at least one automated test per requirement.
+4. After merging, archive the change (`openspec/changes/archive/`); the specs in `openspec/specs/` then describe the
+   current state.
+
+If a rule in [`CLAUDE.md`](../CLAUDE.md) contradicts a spec: stop and ask the owner.
+
+## Conventions
+
+- C# 14, nullable on, warnings are errors. Package versions centrally in `Directory.Packages.props`.
+- Everything in English: code, comments, commits, user interface, server messages and documentation.
+- No real instance URLs, names, ticket numbers, `sys_id`s or customer data – placeholders
+  `https://snow.example.local`, “Max Muster”.
+
+## Contributing
+
+See [CONTRIBUTING.md](../CONTRIBUTING.md). Please report vulnerabilities only as described in
+[SECURITY.md](../SECURITY.md).

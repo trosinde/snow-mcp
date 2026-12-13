@@ -1,0 +1,9 @@
+{
+  "solution": {
+    "path": "../SnowMcp.slnx",
+    "projects": [
+      "src/SnowMcp.Server/SnowMcp.Server.csproj",
+      "src/SnowMcp.Manager/SnowMcp.Manager.csproj"
+    ]
+  }
+}
