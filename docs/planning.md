@@ -17,9 +17,9 @@ Snow MCP follows the same frame as the other MCP servers (AzDO, SonarQube, Polar
 |---|---|---|
 | 1 ✓ | Spike 2: session outside the browser ([docs/spikes/02-session-outside-browser.md](spikes/02-session-outside-browser.md)) – done | – |
 | 1 ✓ | Spike 3: my pending approvals ([docs/spikes/03-pending-approvals.md](spikes/03-pending-approvals.md)) – done | – |
-| **1** | **Repository frame: OpenSpec change `setup-repository`** (PR #2), independent of the spikes, with Claude Code locally | – |
+| 1 ✓ | Repository frame: OpenSpec change `setup-repository` – done (PRs #2–#4, setup applied, signing certificate in `build/signing/SnowMcp.cer`, change archived) | – |
 | 2 ✓ | Architecture decision from spike 2 (done: pipe service); approvals tool from spike 3 (done) | 1 |
-| 3 | Concept document: finish the draft (architecture, open points) | 2 |
+| **3** | **Concept document: finish the draft (architecture, open points)** – next | 2 |
 | 4 | Feature changes in OpenSpec (pipe service and Edge lifecycle, catalog, permissions, tools, release and packaging, client page copied 1:1 from AzDO-mcp #7) | 3 + repository frame |
 | 5 | Implementation | 4 |
 
@@ -74,8 +74,11 @@ Names as in the other servers: Allowed, Ask, Blocked. Ask: confirmation with a 2
 4. Answer: REQ number, request `sys_id` and link. Approvals inside ServiceNow still apply.
 5. Every call goes to the log.
 
-### Approvals (pending spike 3)
-- The server lists the approvals waiting for the user in ServiceNow (`sysapproval_approver`, state requested), including approvals delegated to the user.
+### Approvals
+Confirmed by [spike 3](spikes/03-pending-approvals.md).
+- The server lists the approvals waiting for the user in ServiceNow (`sysapproval_approver`, state requested), including approvals delegated to the user: query `approver IN (me, delegators)` with the delegators from `sys_user_delegate`.
+- Details of catalog approvals from the raw `document_id` (`sc_req_item`, second call without display values), variables from `sc_item_option_mtom`.
+- Link: `https://<instance>/<portal>?id=approval&table=sysapproval_approver&sys_id=<sys_id>` (shows Approve and Reject).
 - Per entry: what is to be approved (item, for whom, opened by, short description, price, form values where readable), age, due date, link that opens the approval in ServiceNow.
 - Purpose: a morning routine of the assistant presents all pending approvals. Approving and rejecting stay in ServiceNow.
 - Permission: own setting "Approvals" (Allowed / Blocked), default Allowed; read-only, so no Ask.
@@ -128,8 +131,8 @@ Not planned: cancelling, approving or rejecting, incidents, changes, anything el
 | Topic | Needed for | State |
 |---|---|---|
 | Spike 2 result and architecture decision | Concept, OpenSpec | done: pipe service |
-| Spike 3 result: approvals readable, details, delegations, link | `snow_list_my_approvals` | open, step 1 |
-| Morning routine: where it runs (assistant on the laptop with the MCP server) and what it shows | Approvals | open, after spike 3 |
+| Spike 3 result: approvals readable, details, delegations, link | `snow_list_my_approvals` | done: readable, details and link work; delegation direction in `sys_user_delegate` still to check |
+| Morning routine: where it runs (assistant on the laptop with the MCP server) and what it shows | Approvals | open, concept (step 3) |
 | Approval by IT security / ServiceNow platform team | Release | open |
 | Approval window: keep "Always allow this item" (sets Order = Allowed on the item) or set rules only in the Manager | UI, spec | open |
 | Test question for the client page | Client page | proposed |
