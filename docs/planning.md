@@ -49,8 +49,41 @@ Copied 1:1 from AzDO MCP (state of AzDO-mcp #7), code and OpenSpec spec only ren
 
 Proposed test question: "Which catalog items can I order?" (not yet confirmed).
 
+### UI design
+Design canvas: [Snow MCP Manager – UI](https://claude.ai/artifact/HZcEH5N6RgVjuKmoGze9g4) (private link, owner only). Screens: Catalog & permissions, Connection & sign-in, Approval window (Ask), Tray menu. Look and navigation as in DTrack MCP Manager; the MCP clients page is not drawn because it is copied from AzDO MCP.
+
+Tray icon: petrol rounded square with a snowflake and a mint dot, so it differs from the other servers in the tray.
+
+### Frame taken over from the other servers
+- Installation per user without admin rights (Velopack) plus ZIP; update source and footer "Update available" as in AzDO MCP.
+- Program folder `%LOCALAPPDATA%\SnowMcp\`, data folder `%LOCALAPPDATA%\SnowMcpData\` (log, cache), settings in `%APPDATA%\SnowMcp\`, as decided for Outlook MCP (decision 0020 there).
+- Log page with every tool call, its rule and the result (Allowed, asked, denied, timed out).
+- Self-signed code signing, repo hardening, CI checks, manual in the release output, README from the user's view, "Getting started" deck in the family look.
+
+## MCP tools (draft)
+
+| Tool | Purpose | Permission |
+|---|---|---|
+| `snow_search_items` | Search catalog items in ServiceNow | Read |
+| `snow_list_categories` | Catalogs and categories, items of one category page by page | Read |
+| `snow_get_item` | Item details and form variables (incl. choice values) | Read |
+| `snow_find_user` | Resolve a person for reference variables (`sys_user`) | Read |
+| `snow_order_item` | Order an item with its variables (`order_now`) | Order |
+| `snow_get_request` | Status of an own request (REQ / RITM, approvals) | Read |
+| `snow_list_my_requests` | Own open requests | Read |
+
+Not planned: cancelling, incidents, changes, anything outside the service catalog.
+
 ## Open
-- Spike 2 result and the architecture decision.
-- Approval of the approach by IT security / the ServiceNow platform team.
-- Cancelling a request (not tested).
-- Variables of complex items (e.g. onboarding with container variables).
+
+| Topic | Needed for | State |
+|---|---|---|
+| Spike 2 result and architecture decision | Concept, OpenSpec | open, step 1 |
+| Approval by IT security / ServiceNow platform team | Release | open |
+| Approval window: keep "Always allow this item" (sets Order = Allowed on the item) or set rules only in the Manager | UI, spec | open |
+| Test question for the client page | Client page | proposed |
+| `snow_find_user`: own permission, or under Read | Permissions | open |
+| Container variables of complex items (e.g. onboarding) | `snow_get_item`, `snow_order_item` | not read in spike 1 |
+| Ordering on behalf of others (`requested_for`) shown and allowed separately | Order rule, approval window | open |
+| Cancelling a request | – | not planned, not tested |
+| Session data: proof that cookies/token never reach log or cache | Security | to test in implementation |
