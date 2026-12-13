@@ -123,7 +123,6 @@ Not planned: cancelling, incidents, changes, anything outside the service catalo
 | Test question for the client page | Client page | proposed |
 | `snow_find_user`: own permission, or under Read | Permissions | open |
 | Container variables of complex items (e.g. onboarding) | `snow_get_item`, `snow_order_item` | not read in spike 1 |
-| Ordering on behalf of others (`requested_for`) shown and allowed separately | Order rule, approval window | open, recommended |
 | Portal path of the instance (`sp` or other) for links | Open in ServiceNow | `sp` worked in spike 1; check on the instance |
 | Cancelling a request | – | not planned, not tested |
 | Session data: proof that cookies/token never reach log or cache | Security | to test in implementation |

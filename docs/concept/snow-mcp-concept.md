@@ -170,7 +170,6 @@ Test question (proposed): "Which catalog items can I order?"
 | Spike 2 result and variant A or B | open, next step |
 | Approval by IT security / ServiceNow platform team | open |
 | Approval window: "Always allow this item" checkbox (sets Order = Allowed on the item) | open |
-| Orders for other people (`requested_for`, reference variables): show and allow separately | open, recommended |
 | `snow_find_user` own permission | open |
 | Session data never in log or cache | to prove by test |
 | Container variables of complex items (onboarding) | not read yet |
