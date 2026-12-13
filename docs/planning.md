@@ -15,11 +15,12 @@ Snow MCP follows the same frame as the other MCP servers (AzDO, SonarQube, Polar
 
 | Step | Content | Depends on |
 |---|---|---|
-| **1** | **Spike 2: session outside the browser** ([docs/spikes/02-session-outside-browser.md](spikes/02-session-outside-browser.md)) | – |
-| **1** | **Spike 3: my pending approvals** ([docs/spikes/03-pending-approvals.md](spikes/03-pending-approvals.md)), same session, run together with spike 2 | – |
-| 2 | Architecture decision from spike 2 (done: pipe service); approvals tool from spike 3 (done) | 1 |
+| 1 ✓ | Spike 2: session outside the browser ([docs/spikes/02-session-outside-browser.md](spikes/02-session-outside-browser.md)) – done | – |
+| 1 ✓ | Spike 3: my pending approvals ([docs/spikes/03-pending-approvals.md](spikes/03-pending-approvals.md)) – done | – |
+| **1** | **Repository frame: OpenSpec change `setup-repository`** (PR #2), independent of the spikes, with Claude Code locally | – |
+| 2 ✓ | Architecture decision from spike 2 (done: pipe service); approvals tool from spike 3 (done) | 1 |
 | 3 | Concept document: finish the draft (architecture, open points) | 2 |
-| 4 | OpenSpec, pipelines, docs as in AzDO MCP; client page copied 1:1 from AzDO-mcp #7 | 3 |
+| 4 | Feature changes in OpenSpec (pipe service and Edge lifecycle, catalog, permissions, tools, release and packaging, client page copied 1:1 from AzDO-mcp #7) | 3 + repository frame |
 | 5 | Implementation | 4 |
 
 Names: repo `trosinde/snow-mcp`, server `snow-mcp.exe`, Manager `SnowMcp.Manager.exe`, MCP server name `servicenow`.
