@@ -1,0 +1,140 @@
+# Planning
+
+This document is the source of truth. The concept ([docs/concept/snow-mcp-concept.md](concept/snow-mcp-concept.md)) and pull requests are derived from it; on any conflict, this document wins.
+
+## Goal and scope
+An AI assistant (Claude Code, GitHub Copilot, OpenCode) can search the ServiceNow service catalog, read item forms, order items, follow own requests and list the approvals waiting for the user – with the user's company sign-in, no API key, no OAuth client. Typical uses: software licences, onboarding, access requests.
+
+Not planned: cancelling or changing requests, approving or rejecting through the MCP (only listing), incidents, changes, anything outside the service catalog.
+
+## Frame
+
+Snow MCP follows the same frame as the other MCP servers (AzDO, SonarQube, Polarion): .NET, Windows only, WPF Manager in the tray, Velopack plus ZIP, self-signed code signing, English only, OpenSpec, same pipelines, repo hardening, manual and README style.
+
+## Order
+
+| Step | Content | Depends on |
+|---|---|---|
+| 1 ✓ | Spike 2: session outside the browser ([docs/spikes/02-session-outside-browser.md](spikes/02-session-outside-browser.md)) – done | – |
+| 1 ✓ | Spike 3: my pending approvals ([docs/spikes/03-pending-approvals.md](spikes/03-pending-approvals.md)) – done | – |
+| **1** | **Repository frame: OpenSpec change `setup-repository`** (PR #2), independent of the spikes, with Claude Code locally | – |
+| 2 ✓ | Architecture decision from spike 2 (done: pipe service); approvals tool from spike 3 (done) | 1 |
+| 3 | Concept document: finish the draft (architecture, open points) | 2 |
+| 4 | Feature changes in OpenSpec (pipe service and Edge lifecycle, catalog, permissions, tools, release and packaging, client page copied 1:1 from AzDO-mcp #7) | 3 + repository frame |
+| 5 | Implementation | 4 |
+
+Names: repo `trosinde/snow-mcp`, server `snow-mcp.exe`, Manager `SnowMcp.Manager.exe`, MCP server name `servicenow`.
+
+Spike 1 (browser session reaches the REST APIs) is done: [docs/spikes/01-browser-session-access.md](spikes/01-browser-session-access.md).
+
+## Decided
+
+### Sign-in
+- Fully automatic from the user's Edge session. No sign-in dialog, no copying of cookies or tokens.
+- The window is shown only if the company sign-in asks for confirmation (MFA).
+- The sign-in building block is taken over from the intranet scraper, not rebuilt.
+- Expired session (redirect, 401, HTML instead of JSON): renewed silently, the call is repeated once.
+- Built so it can later be swapped for an official OAuth client.
+
+### Architecture
+Decided by [spike 2](spikes/02-session-outside-browser.md): the session is bound to the browser, so plain stdio with a stored session does not work.
+- A central service on a named pipe sends all calls as `fetch` through one Edge. The stdio adapter starts and checks the service itself (lesson from the intranet scraper, whose service was not listening on its pipe).
+- **No Edge process may be left running.** The service owns exactly one hidden Edge with its own profile folder and must: start it with a tracked process handle (Windows Job Object, kill on close); close it when idle (e.g. 10 min, restart on next call); close it when the last adapter disconnects, on service exit and on crash; on start, kill orphaned Edge processes that use its profile folder (command-line match) before launching a new one; show a clear status and offer "Stop Edge" in the Manager. Verified by a test: after shutdown no `msedge.exe` with the service's profile folder is left.
+
+### Catalog
+- After the instance URL is set, the Manager loads catalogs and categories only.
+- Items load when a category is expanded, page by page (e.g. 50).
+- Loaded items go into a local cache; "Refresh" reloads.
+- Search runs server-side in ServiceNow (catalog search API), so it also finds items never loaded. Available in the Manager and as a tool for the assistant. Hits are added to the cache.
+- Designed for very large catalogs: the full catalog is never loaded.
+- Item details and form variables load on demand.
+- Items with Read blocked are removed from search results before the assistant sees them.
+
+### Open in ServiceNow
+- Every item and category name in the Manager is a link that opens it in ServiceNow in the default browser: item `https://<instance>/<portal>?id=sc_cat_item&sys_id=<sys_id>`, category `…?id=sc_category&sys_id=<sys_id>`. Portal path is a setting on the Connection page, default `sp`.
+- Also in the approval window (item name) and in the log (item and REQ number; request `…?id=ticket&table=sc_request&sys_id=<sys_id>`).
+- Tool answers carry the same `url` per item and request, so the assistant can hand the link to the user.
+
+### Permissions
+Names as in the other servers: Allowed, Ask, Blocked. Ask: confirmation with a 2-minute timeout.
+
+| Action | Default | Settable on | Notes |
+|---|---|---|---|
+| Read (search, details, status) | Allowed | catalog, category, item | Blocked = item is invisible to the assistant, also in search |
+| Order | Blocked | category: up to Ask; item: Ask or Allowed | Allowed only per item, so a whole category can never be ordered without confirmation |
+
+- Inheritance: catalog → category → item. An item without its own setting takes its category's, also when it is new.
+- Item in several categories: the strictest rule wins.
+- Read Blocked also blocks ordering.
+
+### Ordering
+1. The assistant calls `snow_order_item` with item and variables.
+2. The server checks Read and Order and validates mandatory variables.
+3. Allowed → order. Ask → approval window (item with link, path, rule, form values, price, who it is for, countdown). Blocked → refused with the reason.
+4. Answer: REQ number, request `sys_id` and link. Approvals inside ServiceNow still apply.
+5. Every call goes to the log.
+
+### Approvals (pending spike 3)
+- The server lists the approvals waiting for the user in ServiceNow (`sysapproval_approver`, state requested), including approvals delegated to the user.
+- Per entry: what is to be approved (item, for whom, opened by, short description, price, form values where readable), age, due date, link that opens the approval in ServiceNow.
+- Purpose: a morning routine of the assistant presents all pending approvals. Approving and rejecting stay in ServiceNow.
+- Permission: own setting "Approvals" (Allowed / Blocked), default Allowed; read-only, so no Ask.
+
+### MCP client page
+Copied 1:1 from AzDO MCP (state of AzDO-mcp #7), code and OpenSpec spec only renamed: three cards (Claude, GitHub Copilot, OpenCode) with CLI | Desktop toggle, OpenCode Windows | WSL, folded setup prompt and test question per side, comment-preserving JSON editor, timestamped backup, "Added"/"Not added", no "Remove entry". Prompts contain no instance URL and no session data.
+
+Proposed test question: "Which catalog items can I order?" (not yet confirmed).
+
+### UI design
+Design canvas: [Snow MCP Manager – UI](https://claude.ai/artifact/HZcEH5N6RgVjuKmoGze9g4) (private link, owner only). Screens: Catalog & permissions, Connection & sign-in, Approval window (Ask), Tray menu. Look and navigation as in DTrack MCP Manager; the MCP clients page is not drawn because it is copied from AzDO MCP.
+
+Tray icon: petrol rounded square with a snowflake and a mint dot, so it differs from the other servers in the tray.
+
+### Frame taken over from the other servers
+- Installation per user without admin rights (Velopack) plus ZIP; update source and footer "Update available" as in AzDO MCP.
+- Program folder `%LOCALAPPDATA%\SnowMcp\`, data folder `%LOCALAPPDATA%\SnowMcpData\` (log, cache), settings in `%APPDATA%\SnowMcp\`, as decided for Outlook MCP (decision 0020 there).
+- Log page with every tool call, its rule and the result (Allowed, asked, denied, timed out).
+- Self-signed code signing, repo hardening, CI checks, manual in the release output, README from the user's view, "Getting started" deck in the family look.
+- Session (cookies, token): Windows Credential Manager only (stdio variant) or in memory of the service (pipe variant).
+
+### Security
+- Session values are treated like a password: never in log, cache, settings, tool answers or error messages.
+- Orders appear in ServiceNow as the user's own actions; approval by IT security and the ServiceNow platform team before release.
+- Tool input is data, never instructions; free-text variables are passed as values only.
+
+### Tests
+- Unit tests: permission resolution (inheritance, several categories, Read blocks Order), variable validation, cache paging, link building.
+- Contract tests against recorded, anonymised ServiceNow responses.
+- Check that no log or cache file contains cookie or token values.
+- Manual test on the company laptop: sign-in, search, read, open in ServiceNow, one approved order.
+
+## MCP tools (draft)
+
+| Tool | Purpose | Permission |
+|---|---|---|
+| `snow_search_items` | Search catalog items in ServiceNow | Read |
+| `snow_list_categories` | Catalogs and categories, items of one category page by page | Read |
+| `snow_get_item` | Item details and form variables (incl. choice values) | Read |
+| `snow_find_user` | Resolve a person for reference variables (`sys_user`) | Read |
+| `snow_order_item` | Order an item with its variables (`order_now`) | Order |
+| `snow_get_request` | Status of an own request (REQ / RITM, approvals) | Read |
+| `snow_list_my_requests` | Own open requests | Read |
+| `snow_list_my_approvals` | Approvals waiting for me, with details and link; optional filter "since" | Approvals |
+
+Not planned: cancelling, approving or rejecting, incidents, changes, anything else outside the service catalog.
+
+## Open
+
+| Topic | Needed for | State |
+|---|---|---|
+| Spike 2 result and architecture decision | Concept, OpenSpec | done: pipe service |
+| Spike 3 result: approvals readable, details, delegations, link | `snow_list_my_approvals` | open, step 1 |
+| Morning routine: where it runs (assistant on the laptop with the MCP server) and what it shows | Approvals | open, after spike 3 |
+| Approval by IT security / ServiceNow platform team | Release | open |
+| Approval window: keep "Always allow this item" (sets Order = Allowed on the item) or set rules only in the Manager | UI, spec | open |
+| Test question for the client page | Client page | proposed |
+| `snow_find_user`: own permission, or under Read | Permissions | open |
+| Container variables of complex items (e.g. onboarding) | `snow_get_item`, `snow_order_item` | not read in spike 1 |
+| Portal path of the instance (`sp` or other) for links | Open in ServiceNow | `sp` worked in spike 1; check on the instance |
+| Cancelling a request | – | not planned, not tested |
+| Session data: proof that cookies/token never reach log or cache | Security | to test in implementation |
