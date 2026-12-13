@@ -19,6 +19,8 @@ Source of truth for scope and decisions: `docs/planning.md`; on conflict it wins
 - No new NuGet packages in `SnowMcp.Core`, `SnowMcp.Server`, `SnowMcp.Manager.Core` without asking the owner.
   Versions are pinned centrally in `Directory.Packages.props`; no `Version=` in a `.csproj`.
 - stdout of `snow-mcp.exe` belongs to the MCP transport – diagnostics only to stderr.
+- All ServiceNow calls go through the session service; cookies and `g_ck` never leave Edge. No Edge process may be
+  left running (Job Object, idle close, orphan cleanup). Manual runs: set `SNOWMCP_DATA` and `SNOWMCP_SETTINGS`.
 - `main` is changed only through pull requests.
 - If a rule here conflicts with a spec under `openspec/`: stop and ask.
 
@@ -26,8 +28,8 @@ Source of truth for scope and decisions: `docs/planning.md`; on conflict it wins
 
 | Path | What |
 |---|---|
-| `src/SnowMcp.Core` | shared logic, ServiceNow client later (net10.0) |
-| `src/SnowMcp.Server` | `snow-mcp.exe`, MCP server name `servicenow` (net10.0) |
+| `src/SnowMcp.Core` | settings, session protocol and handler (`Session/`), Edge driver over CDP, Job Object, orphan cleanup (`Edge/`) (net10.0) |
+| `src/SnowMcp.Server` | `snow-mcp.exe`: `service` (per-user session service, pipe `SnowMcp.Session.<SID>`), `check`; later the MCP server `servicenow` (net10.0) |
 | `src/SnowMcp.Manager.Core` | view models and services of the Manager (net10.0, testable on Linux) |
 | `src/SnowMcp.Manager` | WPF tray app `SnowMcp.Manager.exe` (net10.0-windows) |
 | `tests/SnowMcp.Tests` | xUnit v3 on Microsoft.Testing.Platform |

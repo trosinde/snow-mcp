@@ -29,6 +29,42 @@ build. Rules are suppressed only in `.editorconfig`, with a reason. `EnableWindo
 solution also builds on Linux or WSL with a Linux SDK; do not mix the Windows and the Linux SDK in the same clone
 (they overwrite each other's `obj/`).
 
+## Session service
+
+ServiceNow accepts the user's session only from inside Edge (spike 2), so every ServiceNow call goes through one
+background process per Windows user: `snow-mcp.exe service`. It owns one hidden Edge with its own profile folder
+`%LOCALAPPDATA%\SnowMcpData\EdgeProfile`, drives it over the Chrome DevTools protocol (`SnowMcp.Core/Edge`) and runs
+each call as `fetch` inside the instance page; the token `g_ck` is read inside the page and never leaves Edge.
+`snow-mcp.exe` connects to the per-user pipe `SnowMcp.Session.<SID>` and starts the service when it is not running.
+
+| Rule | Value |
+|---|---|
+| Allowed calls | `GET` and `POST` below `/api/` on the configured instance |
+| Edge closed | 10 min after the last call, on "Stop Edge" (pipe `stopEdge`), when the service ends |
+| Service ends | 30 s after the last client disconnected |
+| Leftovers | Edge runs in a Job Object (kill on close); on start, `msedge.exe` with the service's profile folder is ended |
+| Log | `%LOCALAPPDATA%\SnowMcpData\logs\service-<date>.log`: operation, method, path without query, status, duration |
+
+Until the Manager's Connection page exists, the instance comes from `%APPDATA%\SnowMcp\settings.json`:
+
+```json
+{ "instanceUrl": "https://snow.example.local", "portalPath": "sp" }
+```
+
+Check the connection (prints `Connected to <host>.` or the error, to stderr):
+
+```powershell
+snow-mcp.exe check
+```
+
+For manual runs and tests, environment variables keep the real profile untouched: `SNOWMCP_DATA` (data folder),
+`SNOWMCP_SETTINGS` (settings file), `SNOWMCP_INSTANCE` (suffix of pipe and mutex name, so parallel services do not
+meet). The `testing` section of the settings file (`allowLoopbackHttp`, `signInGraceSeconds`, `signInTimeoutSeconds`,
+`idleSeconds`, `lastClientSeconds`) is for automated tests only.
+
+The tests in `EdgeSessionTests`, `ServiceProcessTests`, `JobObjectTests` and `OrphanCleanerTests` start the real Edge
+against a local fake instance (`FakeInstance`); they run on Windows and are skipped on Linux.
+
 ## Workflows
 
 | Workflow | Trigger | Jobs and result |
@@ -66,8 +102,8 @@ store, no PFX is written to disk.
 
 ```text
 src/
-  SnowMcp.Core/           shared logic, ServiceNow client later (net10.0)
-  SnowMcp.Server/         snow-mcp.exe, MCP server "servicenow" (net10.0)
+  SnowMcp.Core/           settings, session protocol and handler (Session/), Edge driver over CDP (Edge/) (net10.0)
+  SnowMcp.Server/         snow-mcp.exe: session service, check command, later the MCP server "servicenow" (net10.0)
   SnowMcp.Manager.Core/   view models and services of the Manager (net10.0, testable)
   SnowMcp.Manager/        WPF tray app SnowMcp.Manager.exe (net10.0-windows)
 tests/

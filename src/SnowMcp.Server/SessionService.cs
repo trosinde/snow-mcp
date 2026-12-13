@@ -120,7 +120,22 @@ internal static class SessionService
 
     private static async Task AnswerAsync(Stream pipe, SemaphoreSlim write, SessionHandler handler, SessionRequest request, CancellationToken stop)
     {
-        var response = await handler.HandleAsync(request, stop).ConfigureAwait(false);
+        SessionResponse response;
+        try
+        {
+            response = await handler.HandleAsync(request, stop).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException)
+        {
+            return;
+        }
+#pragma warning disable CA1031 // An unexpected failure must reach the client as an answer, never leave it waiting.
+        catch (Exception ex)
+#pragma warning restore CA1031
+        {
+            response = SessionResponse.Fail(request.Id, $"The session service failed: {ex.Message}");
+        }
+
         await write.WaitAsync(stop).ConfigureAwait(false);
         try
         {
