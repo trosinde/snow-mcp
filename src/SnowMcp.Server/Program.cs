@@ -1,7 +1,7 @@
 using SnowMcp.Core;
+using SnowMcp.Server;
 
-// Skeleton (change setup-repository): no MCP transport yet. stdout will belong to the MCP transport,
-// so diagnostics go to stderr only.
+// stdout will belong to the MCP transport, so diagnostics go to stderr only.
 Console.SetError(new StreamWriter(Console.OpenStandardError(), new System.Text.UTF8Encoding(false)) { AutoFlush = true });
 
 if (args.Contains("--version"))
@@ -10,9 +10,31 @@ if (args.Contains("--version"))
     return 0;
 }
 
+var command = args.FirstOrDefault();
+if (command is "service" or "check" && !OperatingSystem.IsWindows())
+{
+    Console.Error.WriteLine("The session service needs Windows (Microsoft Edge, named pipe).");
+    return 3;
+}
+
+if (OperatingSystem.IsWindows())
+{
+    var paths = AppPaths.FromEnvironment();
+    switch (command)
+    {
+        case "service":
+            return await SessionService.RunAsync(paths);
+        case "check":
+            return await CheckCommand.RunAsync(paths, new NamedPipeConnector(SessionPipe.PipeName(paths)), new ServiceStarter(), Console.Error, CancellationToken.None);
+    }
+}
+
 Console.Error.WriteLine($"""
     {ProductInfo.ServerName} {ProductInfo.Version} – MCP server for the ServiceNow service catalog
 
-    Not implemented yet. {ProductInfo.ProductName} will manage the connection and the client setup.
+    Usage:  snow-mcp.exe check      check the connection to ServiceNow
+            snow-mcp.exe service    session service (started by snow-mcp.exe itself)
+
+    The MCP server comes with the next changes. {ProductInfo.ProductName} will manage the connection.
     """);
 return 2;

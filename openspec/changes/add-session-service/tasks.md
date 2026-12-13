@@ -2,11 +2,11 @@
 
 ## 1. Settings and protocol (platform-free)
 
-- [ ] 1.1 Settings reader for `%APPDATA%\SnowMcp\settings.json` (`instanceUrl`, https host only) with `SNOWMCP_SETTINGS` / `SNOWMCP_DATA` overrides and the test-only loopback switch – verify: `SettingsTests` (missing file, no `instanceUrl`, http refused, path refused, override)
-- [ ] 1.2 Pipe protocol: JSON-lines messages `ping`, `status`, `stopEdge`, `call` and responses, 8 MiB limit – verify: `ProtocolTests` (round trip, unknown op, oversized message)
-- [ ] 1.3 Request check: only `GET`/`POST`, path starting with `/api/`, no absolute URL, no `..` – verify: `RequestCheckTests` incl. the exact message `Only GET and POST below /api/ on the configured instance are allowed.`
-- [ ] 1.4 Renew-once rule: 401, redirect to another origin or HTML instead of JSON triggers one reload and one repeat – verify: `RenewTests` with a fake page (second 401 returned, no third call)
-- [ ] 1.5 Idle (10 min) and last-client (30 s) timers on `TimeProvider` – verify: `LifecycleTimerTests` with a manual time provider
+- [x] 1.1 Settings reader for `%APPDATA%\SnowMcp\settings.json` (`instanceUrl`, https host only) with `SNOWMCP_SETTINGS` / `SNOWMCP_DATA` overrides and the test-only loopback switch – verify: `SettingsTests` (missing file, no `instanceUrl`, http refused, path refused, override)
+- [x] 1.2 Pipe protocol: JSON-lines messages `ping`, `status`, `stopEdge`, `call` and responses, 8 MiB limit – verify: `ProtocolTests` (round trip, unknown op, oversized message)
+- [x] 1.3 Request check: only `GET`/`POST`, path starting with `/api/`, no absolute URL, no `..` – verify: `RequestCheckTests` incl. the exact message `Only GET and POST below /api/ on the configured instance are allowed.`
+- [x] 1.4 Renew-once rule: 401, redirect to another origin or HTML instead of JSON triggers one reload and one repeat – verify: `RenewTests` with a fake page (second 401 returned, no third call)
+- [x] 1.5 Idle (10 min) and last-client (30 s) timers on `TimeProvider` – verify: `LifecycleTimerTests` with a manual time provider
 
 ## 2. Edge driver (Windows)
 
