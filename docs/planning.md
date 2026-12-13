@@ -3,9 +3,9 @@
 This document is the source of truth. The concept ([docs/concept/snow-mcp-concept.md](concept/snow-mcp-concept.md)) and pull requests are derived from it; on any conflict, this document wins.
 
 ## Goal and scope
-An AI assistant (Claude Code, GitHub Copilot, OpenCode) can search the ServiceNow service catalog, read item forms, order items and follow own requests – with the user's company sign-in, no API key, no OAuth client. Typical uses: software licences, onboarding, access requests.
+An AI assistant (Claude Code, GitHub Copilot, OpenCode) can search the ServiceNow service catalog, read item forms, order items, follow own requests and list the approvals waiting for the user – with the user's company sign-in, no API key, no OAuth client. Typical uses: software licences, onboarding, access requests.
 
-Not planned: cancelling or changing requests, approving requests of others, incidents, changes, anything outside the service catalog.
+Not planned: cancelling or changing requests, approving or rejecting through the MCP (only listing), incidents, changes, anything outside the service catalog.
 
 ## Frame
 
@@ -16,7 +16,8 @@ Snow MCP follows the same frame as the other MCP servers (AzDO, SonarQube, Polar
 | Step | Content | Depends on |
 |---|---|---|
 | **1** | **Spike 2: session outside the browser** ([docs/spikes/02-session-outside-browser.md](spikes/02-session-outside-browser.md)) | – |
-| 2 | Architecture decision from the spike result (stdio only, or stdio plus pipe service) | 1 |
+| **1** | **Spike 3: my pending approvals** ([docs/spikes/03-pending-approvals.md](spikes/03-pending-approvals.md)), same session, run together with spike 2 | – |
+| 2 | Architecture decision from spike 2; approvals tool from spike 3 (stdio only, or stdio plus pipe service) | 1 |
 | 3 | Concept document: finish the draft (architecture, open points) | 2 |
 | 4 | OpenSpec, pipelines, docs as in AzDO MCP; client page copied 1:1 from AzDO-mcp #7 | 3 |
 | 5 | Implementation | 4 |
@@ -71,6 +72,12 @@ Names as in the other servers: Allowed, Ask, Blocked. Ask: confirmation with a 2
 4. Answer: REQ number, request `sys_id` and link. Approvals inside ServiceNow still apply.
 5. Every call goes to the log.
 
+### Approvals (pending spike 3)
+- The server lists the approvals waiting for the user in ServiceNow (`sysapproval_approver`, state requested), including approvals delegated to the user.
+- Per entry: what is to be approved (item, for whom, opened by, short description, price, form values where readable), age, due date, link that opens the approval in ServiceNow.
+- Purpose: a morning routine of the assistant presents all pending approvals. Approving and rejecting stay in ServiceNow.
+- Permission: own setting "Approvals" (Allowed / Blocked), default Allowed; read-only, so no Ask.
+
 ### MCP client page
 Copied 1:1 from AzDO MCP (state of AzDO-mcp #7), code and OpenSpec spec only renamed: three cards (Claude, GitHub Copilot, OpenCode) with CLI | Desktop toggle, OpenCode Windows | WSL, folded setup prompt and test question per side, comment-preserving JSON editor, timestamped backup, "Added"/"Not added", no "Remove entry". Prompts contain no instance URL and no session data.
 
@@ -110,14 +117,17 @@ Tray icon: petrol rounded square with a snowflake and a mint dot, so it differs 
 | `snow_order_item` | Order an item with its variables (`order_now`) | Order |
 | `snow_get_request` | Status of an own request (REQ / RITM, approvals) | Read |
 | `snow_list_my_requests` | Own open requests | Read |
+| `snow_list_my_approvals` | Approvals waiting for me, with details and link; optional filter "since" | Approvals |
 
-Not planned: cancelling, incidents, changes, anything outside the service catalog.
+Not planned: cancelling, approving or rejecting, incidents, changes, anything else outside the service catalog.
 
 ## Open
 
 | Topic | Needed for | State |
 |---|---|---|
 | Spike 2 result and architecture decision | Concept, OpenSpec | open, step 1 |
+| Spike 3 result: approvals readable, details, delegations, link | `snow_list_my_approvals` | open, step 1 |
+| Morning routine: where it runs (assistant on the laptop with the MCP server) and what it shows | Approvals | open, after spike 3 |
 | Approval by IT security / ServiceNow platform team | Release | open |
 | Approval window: keep "Always allow this item" (sets Order = Allowed on the item) or set rules only in the Manager | UI, spec | open |
 | Test question for the client page | Client page | proposed |

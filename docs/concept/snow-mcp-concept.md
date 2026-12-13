@@ -6,7 +6,7 @@ Derived from [docs/planning.md](../planning.md), which is the source of truth. O
 
 ## 1 Goal and scope
 
-An AI assistant (Claude Code, GitHub Copilot, OpenCode) can search the ServiceNow service catalog, read item forms, order items and follow the status of own requests – with the user's normal company sign-in, without an API key and without an OAuth client from the ServiceNow admins.
+An AI assistant (Claude Code, GitHub Copilot, OpenCode) can search the ServiceNow service catalog, read item forms, order items, follow the status of own requests and list the approvals waiting for the user – with the user's normal company sign-in, without an API key and without an OAuth client from the ServiceNow admins.
 
 Typical uses: software licences (add, remove, transfer), onboarding requests, access requests.
 
@@ -14,7 +14,8 @@ Typical uses: software licences (add, remove, transfer), onboarding requests, ac
 |---|---|
 | Service catalog: catalogs, categories, items, form variables | Incidents, changes, problems, knowledge |
 | Ordering an item (`order_now`) | Cancelling or changing a request |
-| Status of own requests and their approvals | Approving requests of others |
+| Status of own requests and their approvals | Approving or rejecting through the MCP |
+| Approvals waiting for me (list, details, link) | |
 | Lazy loading of very large catalogs | Offline use |
 
 ## 2 Frame (same as the other MCP servers)
@@ -107,6 +108,7 @@ Names as in the other servers: Allowed, Ask, Blocked.
 | `snow_order_item` | Order an item with its variables | Order |
 | `snow_get_request` | Status of an own request (REQ, RITM, approvals) | Read |
 | `snow_list_my_requests` | Own open requests | Read |
+| `snow_list_my_approvals` | Approvals waiting for me, with details and link | Approvals |
 
 Every answer about an item or request contains its `url` (section 5a). No answer contains cookies, tokens or headers. Without a connection the server tells the assistant to open the Manager.
 
@@ -117,6 +119,15 @@ Every answer about an item or request contains its `url` (section 5a). No answer
 3. Allowed → order. Ask → approval window in the Manager (item with link, path, rule, form values, price, who it is for, countdown). Blocked → refused with the reason.
 4. Answer to the assistant: REQ number, request `sys_id` and link. Approvals inside ServiceNow still apply.
 5. Every call goes to the log.
+
+## 8a Approvals waiting for me
+
+Pending [spike 3](../spikes/03-pending-approvals.md).
+
+- `snow_list_my_approvals` lists approvals in state requested where the user is approver, including delegated ones.
+- Per entry: item, for whom, opened by, short description, price and form values where readable, age, due date, link to the approval in ServiceNow.
+- For a morning routine of the assistant. Approving and rejecting stay in ServiceNow.
+- Permission "Approvals": Allowed / Blocked, default Allowed (read-only).
 
 ## 9 Manager UI
 
@@ -168,6 +179,8 @@ Test question (proposed): "Which catalog items can I order?"
 | Topic | State |
 |---|---|
 | Spike 2 result and variant A or B | open, next step |
+| Spike 3 result (approvals) | open, with spike 2 |
+| Morning routine: where it runs and what it shows | open |
 | Approval by IT security / ServiceNow platform team | open |
 | Approval window: "Always allow this item" checkbox (sets Order = Allowed on the item) | open |
 | `snow_find_user` own permission | open |
@@ -178,7 +191,7 @@ Test question (proposed): "Which catalog items can I order?"
 
 ## 15 Plan
 
-1. Spike 2 → decide variant A or B.
+1. Spikes 2 and 3 → decide variant A or B, confirm the approvals tool.
 2. Close the open points above.
 3. OpenSpec changes, repo setup, pipelines as in AzDO MCP.
 4. Implementation, manual, deck, release 0.1.0.
