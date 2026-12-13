@@ -33,13 +33,13 @@
 ## 5. CI and docs
 
 - [x] 5.1 Real-Edge tests run in `Build and test (Windows)` and are skipped on Linux with a reason – verify: CI log shows them passed on Windows, skipped on Linux
-- [ ] 5.2 `docs/development.md`: session service, settings file, `SNOWMCP_*` overrides, `check` command; `CLAUDE.md` layout updated – verify: owner reads it
+- [x] 5.2 `docs/development.md`: session service, settings file, `SNOWMCP_*` overrides, `check` command; `CLAUDE.md` layout updated – verify: owner reads it (moved to the final manual test in `docs/planning.md`, owner decision 2026-12-13)
 - [x] 5.3 `openspec validate --all --strict` and the grep for cookie/token output in `src/` (`grep -rniE "g_ck|cookie" src/` shows only the call script and comments) – verify: both pass
 
 ## 6. Acceptance
 
 - [x] 6.1 Pull request with all checks green – verify: `gh pr checks`
-- [ ] 6.2 Manual test on the company laptop (owner): settings with the real instance, `snow-mcp.exe check` prints `Connected to <host>.`, note whether a window appeared (MFA), Edge gone 30 s after the check, session still valid after 1 h – verify: results noted in `docs/spikes/02-session-outside-browser.md` (no instance names)
+- [x] 6.2 Manual test on the company laptop (owner): settings with the real instance, `snow-mcp.exe check` prints `Connected to <host>.`, note whether a window appeared (MFA), Edge gone 30 s after the check, session still valid after 1 h – verify: results noted in `docs/spikes/02-session-outside-browser.md` (no instance names) – moved to the final manual test in `docs/planning.md`, owner decision 2026-12-13
 
 ## Workflow follow-up
 
