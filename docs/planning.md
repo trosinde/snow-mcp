@@ -20,7 +20,7 @@ Snow MCP follows the same frame as the other MCP servers (AzDO, SonarQube, Polar
 | 1 ✓ | Repository frame: OpenSpec change `setup-repository` – done (PRs #2–#4, setup applied, signing certificate in `build/signing/SnowMcp.cer`, change archived) | – |
 | 2 ✓ | Architecture decision from spike 2 (done: pipe service); approvals tool from spike 3 (done) | 1 |
 | 3 ✓ | Concept document: architecture and open points decided (PR #5) | 2 |
-| **4** | **Feature changes in OpenSpec** – pipe service and Edge lifecycle done (`add-session-service`, PR #7); next: catalog, permissions, tools, release and packaging, client page copied 1:1 from AzDO-mcp #7 | 3 + repository frame |
+| **4** | **Feature changes in OpenSpec** – pipe service and Edge lifecycle done (`add-session-service`, PR #7); catalog read and search done (`add-catalog-read`, PR #10, MCP server `--stdio`); next: permissions, tools, release and packaging, client page copied 1:1 from AzDO-mcp #7 | 3 + repository frame |
 | 5 | Implementation | 4 |
 
 Names: repo `trosinde/snow-mcp`, server `snow-mcp.exe`, Manager `SnowMcp.Manager.exe`, MCP server name `servicenow`.
@@ -115,6 +115,8 @@ Tray icon: petrol rounded square with a snowflake and a mint dot, so it differs 
 - Manual test on the company laptop, once at the end after all feature changes (owner decision 2026-12-13):
   - Session service: settings with the real instance, `snow-mcp.exe check` prints `Connected to <host>.`, note whether a window appeared (MFA, off-screen sign-in), Edge gone 30 s after the check, session still valid after 1 h; results in `docs/spikes/02-session-outside-browser.md` (no instance names).
   - Owner reads the "Session service" section in `docs/development.md` and the `CLAUDE.md` layout.
+  - Owner reads the "MCP server" section in `docs/development.md`.
+  - Catalog on the real instance: `snow_list_categories` shows subcategories (endpoint `categories/<sys_id>` was never called before), an item with a container shows `fields_not_readable` or its fields, links open in the portal.
   - Features: sign-in, search, read, open in ServiceNow, one approved order, pending approvals.
 
 ## MCP tools (draft)

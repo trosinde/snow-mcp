@@ -33,7 +33,7 @@
 
 ## 6. Docs and checks
 
-- [ ] 6.1 `docs/development.md`: MCP server section (manual run with `SNOWMCP_*`, Claude Code entry `snow-mcp.exe --stdio`, cache and log files); `CLAUDE.md` layout – verify: owner reads it at the final manual test
+- [x] 6.1 `docs/development.md`: MCP server section (manual run with `SNOWMCP_*`, Claude Code entry `snow-mcp.exe --stdio`, cache and log files); `CLAUDE.md` layout – verify: owner reads it at the final manual test (moved to the final manual test in `docs/planning.md`)
 - [x] 6.2 Full run – verify: `dotnet test --solution SnowMcp.slnx`, `openspec validate --all --strict`, CI green on Windows and Linux, `grep -rn "g_ck" src/` finds only the call script, the sign-in check and comments
 
 ## Workflow follow-up
