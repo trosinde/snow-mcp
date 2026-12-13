@@ -1,0 +1,16 @@
+bin/
+obj/
+artifacts/
+*.user
+*.suo
+.vs/
+.idea/
+TestResults/
+*.binlog
+# never commit configs with secrets
+config.json
+*.pfx
+
+# dev-only tools (tools/package.json)
+node_modules/
+.claude/worktrees/
