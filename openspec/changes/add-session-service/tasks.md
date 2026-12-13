@@ -38,7 +38,7 @@
 
 ## 6. Acceptance
 
-- [ ] 6.1 Pull request with all checks green – verify: `gh pr checks`
+- [x] 6.1 Pull request with all checks green – verify: `gh pr checks`
 - [ ] 6.2 Manual test on the company laptop (owner): settings with the real instance, `snow-mcp.exe check` prints `Connected to <host>.`, note whether a window appeared (MFA), Edge gone 30 s after the check, session still valid after 1 h – verify: results noted in `docs/spikes/02-session-outside-browser.md` (no instance names)
 
 ## Workflow follow-up
