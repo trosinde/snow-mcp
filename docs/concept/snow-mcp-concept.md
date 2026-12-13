@@ -44,7 +44,7 @@ Template: AzDO MCP, client page in the state of AzDO-mcp #7.
 Spike 1 showed: ServiceNow REST accepts session cookie + `X-UserToken` (`g_ck`) instead of Basic or OAuth, for reading and ordering.
 
 - The user never signs in by hand and never copies values.
-- The session provider starts a hidden Edge with the user's chosen profile, opens the instance, the company SSO signs in through Windows, then cookies and `g_ck` are read via the DevTools protocol.
+- The session service starts a hidden Edge with its own profile folder (spike 2: sign-in silent with a fresh folder), opens the instance, the company SSO signs in through Windows, then cookies and `g_ck` are read via the DevTools protocol.
 - If the sign-in asks for a confirmation (MFA), the Edge window is shown once.
 - When the session expires (redirect, 401, HTML instead of JSON), the provider renews it silently and repeats the call once.
 - The building block comes from the intranet scraper.
@@ -104,7 +104,9 @@ Names as in the other servers: Allowed, Ask, Blocked.
 - Inheritance catalog → category → item; the deepest level that is set applies. New items inherit.
 - Item in several categories: the strictest rule wins.
 - Read blocked also blocks ordering.
-- Ask: approval window, denied after 2 minutes without an answer.
+- Ask: approval window, denied after 2 minutes without an answer. The window only allows or denies this one call; it has no "Always allow" option – rules change only on the Catalog & permissions page.
+- People lookup (`snow_find_user`): own setting, Allowed / Blocked, default Allowed; read-only, so no Ask.
+- Approvals (`snow_list_my_approvals`): own setting, Allowed / Blocked, default Allowed.
 
 ## 7 MCP tools
 
@@ -113,7 +115,7 @@ Names as in the other servers: Allowed, Ask, Blocked.
 | `snow_search_items` | Search catalog items | Read |
 | `snow_list_categories` | Catalogs, categories, items of one category page by page | Read |
 | `snow_get_item` | Item details and form variables incl. choice values | Read |
-| `snow_find_user` | Resolve a person for reference variables | Read (open: own permission) |
+| `snow_find_user` | Resolve a person for reference variables | People lookup |
 | `snow_order_item` | Order an item with its variables | Order |
 | `snow_get_request` | Status of an own request (REQ, RITM, approvals) | Read |
 | `snow_list_my_requests` | Own open requests | Read |
@@ -131,11 +133,11 @@ Every answer about an item or request contains its `url` (section 5a). No answer
 
 ## 8a Approvals waiting for me
 
-Pending [spike 3](../spikes/03-pending-approvals.md).
+Confirmed by [spike 3](../spikes/03-pending-approvals.md): query `approver IN (me, delegators)`, details from the raw `document_id` (`sc_req_item`) and `sc_item_option_mtom`, link `/<portal>?id=approval&table=sysapproval_approver&sys_id=<sys_id>`.
 
 - `snow_list_my_approvals` lists approvals in state requested where the user is approver, including delegated ones.
 - Per entry: item, for whom, opened by, short description, price and form values where readable, age, due date, link to the approval in ServiceNow.
-- For a morning routine of the assistant. Approving and rejecting stay in ServiceNow.
+- For a morning routine of the assistant: Snow MCP provides the tool with a filter "since"; the routine (prompt or scheduled task) runs in the assistant. No scheduler and no notification in the Manager. Approving and rejecting stay in ServiceNow.
 - Permission "Approvals": Allowed / Blocked, default Allowed (read-only).
 
 ## 9 Manager UI
@@ -145,7 +147,7 @@ Design: [Snow MCP Manager – UI](https://claude.ai/artifact/HZcEH5N6RgVjuKmoGze
 | Page | Content |
 |---|---|
 | Overview | Connection, sign-in, active clients |
-| Connection | Instance URL, portal path, Edge profile, sign-in state, test, sign in again, sign out, cache figures |
+| Connection | Instance URL, portal path, Edge state and "Stop Edge", sign-in state, test, sign in again, sign out, cache figures |
 | Catalog & permissions | Tree catalog → category → item, names link to ServiceNow, Read and Order per level, inherited values faded, search, filter, "Load 50 more" |
 | Log | Every call with rule and result |
 | MCP clients | Copied 1:1 from AzDO MCP |
@@ -157,7 +159,7 @@ Tray icon: petrol rounded square with snowflake and mint dot.
 
 Copied 1:1 from AzDO MCP (AzDO-mcp #7); code and OpenSpec spec only renamed. Three cards (Claude, GitHub Copilot, OpenCode) with CLI | Desktop, OpenCode Windows | WSL, folded setup prompt and test question per side, comment-preserving JSON editor, timestamped backup `<file>.snow-mcp-backup-<timestamp>`, "Added" / "Not added", no "Remove entry". Prompts contain no instance URL and no session data.
 
-Test question (proposed): "Which catalog items can I order?"
+Test question: "Do I have pending approvals in ServiceNow?"
 
 ## 11 Data and storage
 
@@ -166,7 +168,7 @@ Test question (proposed): "Which catalog items can I order?"
 | Program | `%LOCALAPPDATA%\SnowMcp\` |
 | Log, cache | `%LOCALAPPDATA%\SnowMcpData\` (survives uninstall) |
 | Settings, permissions | `%APPDATA%\SnowMcp\` |
-| Session (cookies, token) | Windows Credential Manager only (variant A) or in memory of the service (variant B) |
+| Session (cookies, token) | in memory of the session service only (variant B); never on disk |
 
 ## 12 Security
 
@@ -189,18 +191,18 @@ Test question (proposed): "Which catalog items can I order?"
 |---|---|
 | Spike 2 result and variant A or B | done: B |
 | Spike 3 result (approvals) | done |
-| Morning routine: where it runs and what it shows | open |
+| Morning routine | decided: tool with "since" filter, routine runs in the assistant |
 | Approval by IT security / ServiceNow platform team | open |
-| Approval window: "Always allow this item" checkbox (sets Order = Allowed on the item) | open |
-| `snow_find_user` own permission | open |
+| Approval window: "Always allow this item" | decided: no; rules only in the Manager |
+| `snow_find_user` permission | decided: own setting "People lookup", default Allowed |
 | Session data never in log or cache | to prove by test |
 | Container variables of complex items (onboarding) | not read yet |
-| Test question | proposed |
+| Test question | decided: "Do I have pending approvals in ServiceNow?" |
 | Portal path of the instance for links | `sp` worked in spike 1; check |
 
 ## 15 Plan
 
-1. Spikes 2 and 3 → decide variant A or B, confirm the approvals tool.
-2. Close the open points above.
-3. OpenSpec changes, repo setup, pipelines as in AzDO MCP.
+1. ✓ Spikes 2 and 3: variant B, approvals tool confirmed.
+2. ✓ Repository frame (`setup-repository`); ✓ decisions above. Still open: approval by IT security, container variables, portal path, delegation direction.
+3. OpenSpec feature changes in this order: session service and Edge lifecycle; catalog read and search; permissions and approval window; ordering and requests; approvals; MCP client page; release and packaging.
 4. Implementation, manual, deck, release 0.1.0.

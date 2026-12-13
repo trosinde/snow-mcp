@@ -66,6 +66,8 @@ Names as in the other servers: Allowed, Ask, Blocked. Ask: confirmation with a 2
 - Inheritance: catalog → category → item. An item without its own setting takes its category's, also when it is new.
 - Item in several categories: the strictest rule wins.
 - Read Blocked also blocks ordering.
+- The approval window (Ask) only allows or denies this one call; no "Always allow this item". Rules change only on the Catalog & permissions page (decided 2026-12-13).
+- People lookup (`snow_find_user`, `sys_user`): own setting, Allowed / Blocked, default Allowed; read-only, so no Ask (decided 2026-12-13).
 
 ### Ordering
 1. The assistant calls `snow_order_item` with item and variables.
@@ -81,12 +83,13 @@ Confirmed by [spike 3](spikes/03-pending-approvals.md).
 - Link: `https://<instance>/<portal>?id=approval&table=sysapproval_approver&sys_id=<sys_id>` (shows Approve and Reject).
 - Per entry: what is to be approved (item, for whom, opened by, short description, price, form values where readable), age, due date, link that opens the approval in ServiceNow.
 - Purpose: a morning routine of the assistant presents all pending approvals. Approving and rejecting stay in ServiceNow.
+- Morning routine: Snow MCP provides only the tool with a filter "since"; the routine itself (prompt or scheduled task) runs in the assistant. No scheduler and no notification in the Manager.
 - Permission: own setting "Approvals" (Allowed / Blocked), default Allowed; read-only, so no Ask.
 
 ### MCP client page
 Copied 1:1 from AzDO MCP (state of AzDO-mcp #7), code and OpenSpec spec only renamed: three cards (Claude, GitHub Copilot, OpenCode) with CLI | Desktop toggle, OpenCode Windows | WSL, folded setup prompt and test question per side, comment-preserving JSON editor, timestamped backup, "Added"/"Not added", no "Remove entry". Prompts contain no instance URL and no session data.
 
-Proposed test question: "Which catalog items can I order?" (not yet confirmed).
+Test question: "Do I have pending approvals in ServiceNow?" (decided 2026-12-13; read-only, short answer).
 
 ### UI design
 Design canvas: [Snow MCP Manager – UI](https://claude.ai/artifact/HZcEH5N6RgVjuKmoGze9g4) (private link, owner only). Screens: Catalog & permissions, Connection & sign-in, Approval window (Ask), Tray menu. Look and navigation as in DTrack MCP Manager; the MCP clients page is not drawn because it is copied from AzDO MCP.
@@ -118,7 +121,7 @@ Tray icon: petrol rounded square with a snowflake and a mint dot, so it differs 
 | `snow_search_items` | Search catalog items in ServiceNow | Read |
 | `snow_list_categories` | Catalogs and categories, items of one category page by page | Read |
 | `snow_get_item` | Item details and form variables (incl. choice values) | Read |
-| `snow_find_user` | Resolve a person for reference variables (`sys_user`) | Read |
+| `snow_find_user` | Resolve a person for reference variables (`sys_user`) | People lookup |
 | `snow_order_item` | Order an item with its variables (`order_now`) | Order |
 | `snow_get_request` | Status of an own request (REQ / RITM, approvals) | Read |
 | `snow_list_my_requests` | Own open requests | Read |
@@ -132,11 +135,7 @@ Not planned: cancelling, approving or rejecting, incidents, changes, anything el
 |---|---|---|
 | Spike 2 result and architecture decision | Concept, OpenSpec | done: pipe service |
 | Spike 3 result: approvals readable, details, delegations, link | `snow_list_my_approvals` | done: readable, details and link work; delegation direction in `sys_user_delegate` still to check |
-| Morning routine: where it runs (assistant on the laptop with the MCP server) and what it shows | Approvals | open, concept (step 3) |
 | Approval by IT security / ServiceNow platform team | Release | open |
-| Approval window: keep "Always allow this item" (sets Order = Allowed on the item) or set rules only in the Manager | UI, spec | open |
-| Test question for the client page | Client page | proposed |
-| `snow_find_user`: own permission, or under Read | Permissions | open |
 | Container variables of complex items (e.g. onboarding) | `snow_get_item`, `snow_order_item` | not read in spike 1 |
 | Portal path of the instance (`sp` or other) for links | Open in ServiceNow | `sp` worked in spike 1; check on the instance |
 | Cancelling a request | – | not planned, not tested |
