@@ -14,5 +14,5 @@ You will get an answer as soon as the maintainer has reviewed the report.
 Regular releases (tags without `-`) are signed with the code signing certificate of Snow MCP Manager. Its public
 part is committed as `build/signing/SnowMcp.cer`.
 
-- SHA-1 thumbprint: <set by /setup-repository>
-- Valid until: <set by /setup-repository>
+- SHA-1 thumbprint: 5C30CD573051AAABDFED87674594B2810A281618
+- Valid until: 2029-12-13
