@@ -56,7 +56,7 @@ ignored, missing fields become absent keys.
 **D4 Answer shape.** Compact JSON text with snake_case keys, one `TextContentBlock`, as in AzDO-mcp. Links via one
 `SnowLinks` helper from `SnowSettings.PortalUrl` (`?id=sc_cat_item&sys_id=`, `?id=sc_category&sys_id=`). Tool errors
 are `IsError = true` with a single sentence. ServiceNow error bodies are reduced to `error.message` (at most 300
-characters); other non-2xx: `ServiceNow answered <status> for <tool>.`
+characters); other non-2xx: `ServiceNow answered <status> for <what>.` (for example `the item search`), with `: <message>` when ServiceNow sent one; a body that is not JSON: `ServiceNow did not answer with JSON for <what>.`
 
 **D5 Plain text from HTML without a package.** Remove `script`/`style` blocks and comments, turn block tags (`p`,
 `br`, `li`, `div`, `h1`–`h6`, `tr`) into line breaks, drop other tags, `WebUtility.HtmlDecode`, collapse

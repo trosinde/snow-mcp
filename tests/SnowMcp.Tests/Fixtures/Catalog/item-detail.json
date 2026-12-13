@@ -1,0 +1,19 @@
+{"result":{
+  "sys_id":"e0000000000000000000000000000001",
+  "name":"Standard Laptop",
+  "short_description":"14 or 16 inch laptop",
+  "description":"<p>Standard laptop for <b>office</b> work.</p><script>alert('x')</script><ul><li>Docking station not included</li></ul>",
+  "price":"$1,200.00",
+  "catalogs":[{"sys_id":"c0000000000000000000000000000001","title":"Service Catalog"}],
+  "categories":[{"sys_id":"d0000000000000000000000000000011","title":"Laptops"}],
+  "variables":[
+    {"name":"requested_for","label":"Requested for","type":31,"mandatory":true,"help_text":"Person who gets the laptop"},
+    {"name":"model","label":"Model","type":5,"mandatory":true,"choices":[{"value":"14","label":"14 inch"},{"value":"16","label":"16 inch"}]},
+    {"name":"cost_center","label":"Cost center","type":8,"mandatory":false,"reference":"cmn_cost_center"},
+    {"name":"info","label":"Please note","type":11,"mandatory":false},
+    {"name":"onboarding","label":"Onboarding details","type":19,"mandatory":false},
+    {"name":"onboarding_end","label":"","type":20,"mandatory":false},
+    {"name":"special","label":"Special","type":99,"mandatory":false},
+    {"name":"comments","label":"Comments","type":2,"mandatory":false}
+  ]
+}}

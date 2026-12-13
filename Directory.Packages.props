@@ -4,6 +4,7 @@
   </PropertyGroup>
   <ItemGroup>
     <!-- Same versions as trosinde/AzDO-mcp. Packages for Core, Server and Manager.Core only after asking the owner. -->
+    <PackageVersion Include="ModelContextProtocol" Version="2.4.0" />
     <PackageVersion Include="xunit.v3" Version="4.0.3" />
   </ItemGroup>
 </Project>

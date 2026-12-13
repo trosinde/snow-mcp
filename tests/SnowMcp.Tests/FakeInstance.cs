@@ -45,6 +45,12 @@ internal sealed class FakeInstance : IDisposable
 
     public volatile bool SawCookie;
 
+    /// <summary>Extra JSON answers by path (without query); served only with the session cookie and token.</summary>
+    public System.Collections.Concurrent.ConcurrentDictionary<string, string> Api { get; } = new(StringComparer.Ordinal);
+
+    /// <summary>Paths with query of every request, in arrival order.</summary>
+    public System.Collections.Concurrent.ConcurrentQueue<string> Requests { get; } = new();
+
     public void UnauthorizedTimes(int times) => Volatile.Write(ref _unauthorizedLeft, times);
 
     private async Task AcceptLoopAsync()
@@ -96,6 +102,7 @@ internal sealed class FakeInstance : IDisposable
                 }
 
                 var path = requestLine.Split(' ')[1];
+                Requests.Enqueue(path);
                 var (status, type, content, extra) = Route(path.Split('?')[0], headers);
                 var bytes = Encoding.UTF8.GetBytes(content);
                 var head = $"HTTP/1.1 {status} X\r\nContent-Type: {type}\r\nContent-Length: {bytes.Length}\r\nCache-Control: no-store\r\nConnection: close\r\n{extra}\r\n";
@@ -140,6 +147,17 @@ internal sealed class FakeInstance : IDisposable
 
                 return (200, "application/json", """{"result":{"user_name":"max.muster","user_display_name":"Max Muster"}}""", "");
             default:
+                if (Api.TryGetValue(path, out var json))
+                {
+                    var hasToken = headers.TryGetValue("X-UserToken", out var at) && at == Token;
+                    var hasCookie = headers.TryGetValue("Cookie", out var ac) && ac.Contains($"glide_session={Cookie}", StringComparison.Ordinal);
+                    SawToken |= hasToken;
+                    SawCookie |= hasCookie;
+                    return hasToken && hasCookie
+                        ? (200, "application/json", json, "")
+                        : (401, "application/json", """{"error":{"message":"User Not Authenticated"}}""", "");
+                }
+
                 return (404, "text/plain", "not found", "");
         }
     }

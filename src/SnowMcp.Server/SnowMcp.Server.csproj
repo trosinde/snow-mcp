@@ -8,6 +8,9 @@
     <ProjectReference Include="..\SnowMcp.Core\SnowMcp.Core.csproj" />
   </ItemGroup>
   <ItemGroup>
+    <PackageReference Include="ModelContextProtocol" />
+  </ItemGroup>
+  <ItemGroup>
     <InternalsVisibleTo Include="SnowMcp.Tests" />
   </ItemGroup>
 </Project>

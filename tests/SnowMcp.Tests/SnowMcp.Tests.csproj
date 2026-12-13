@@ -9,6 +9,9 @@
     <Using Include="Xunit" />
   </ItemGroup>
   <ItemGroup>
+    <None Include="Fixtures\**\*.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\..\src\SnowMcp.Core\SnowMcp.Core.csproj" />
     <ProjectReference Include="..\..\src\SnowMcp.Server\SnowMcp.Server.csproj" />
     <ProjectReference Include="..\..\src\SnowMcp.Manager.Core\SnowMcp.Manager.Core.csproj" />

@@ -7,7 +7,7 @@ namespace SnowMcp.Tests;
 public class SessionClientTests
 {
     /// <summary>A connected in-memory pair; the server side answers with <paramref name="answer"/>.</summary>
-    private static Duplex Connect(Func<SessionRequest, SessionResponse?> answer)
+    internal static Duplex Connect(Func<SessionRequest, SessionResponse?> answer)
     {
         var toServer = new Pipe();
         var toClient = new Pipe();
@@ -27,14 +27,14 @@ public class SessionClientTests
         return new Duplex(toClient.Reader.AsStream(), toServer.Writer.AsStream());
     }
 
-    private sealed class Connector(Func<int, Stream?> connect) : IPipeConnector
+    internal sealed class Connector(Func<int, Stream?> connect) : IPipeConnector
     {
         public int Attempts { get; private set; }
 
         public Task<Stream?> TryConnectAsync(TimeSpan timeout, CancellationToken cancellationToken) => Task.FromResult(connect(++Attempts));
     }
 
-    private sealed class Starter(Exception? error = null) : IServiceStarter
+    internal sealed class Starter(Exception? error = null) : IServiceStarter
     {
         public int Starts { get; private set; }
 
@@ -106,7 +106,7 @@ public class SessionClientTests
         public override DateTimeOffset GetUtcNow() => base.GetUtcNow() + _offset;
     }
 
-    private sealed class Duplex(Stream read, Stream write) : Stream
+    internal sealed class Duplex(Stream read, Stream write) : Stream
     {
         public override bool CanRead => true;
         public override bool CanSeek => false;
