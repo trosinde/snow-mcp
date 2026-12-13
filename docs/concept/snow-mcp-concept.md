@@ -2,6 +2,8 @@
 
 Status: draft, 2026-12-13 · Owner: trosinde · Architecture decision pending [spike 2](../spikes/02-session-outside-browser.md)
 
+Derived from [docs/planning.md](../planning.md), which is the source of truth. On any conflict, the planning document wins; change it there first, then here.
+
 ## 1 Goal and scope
 
 An AI assistant (Claude Code, GitHub Copilot, OpenCode) can search the ServiceNow service catalog, read item forms, order items and follow the status of own requests – with the user's normal company sign-in, without an API key and without an OAuth client from the ServiceNow admins.
@@ -70,6 +72,16 @@ Spike 2 also answers: silent sign-in (Q2), access to HttpOnly cookies (Q3), sess
 - In the Manager and as a tool for the assistant. Hits go into the cache.
 - Items with Read blocked are removed from results before the assistant sees them.
 
+## 5a Open in ServiceNow
+
+- Every item and category name in the Manager is a link that opens it in ServiceNow in the default browser.
+  - Item: `https://<instance>/<portal>?id=sc_cat_item&sys_id=<sys_id>`
+  - Category: `https://<instance>/<portal>?id=sc_category&sys_id=<sys_id>`
+  - Request: `https://<instance>/<portal>?id=ticket&table=sc_request&sys_id=<sys_id>`
+- Portal path is a setting on the Connection page, default `sp` (worked in spike 1).
+- Also in the approval window (item name) and in the log (item, REQ number).
+- Tool answers carry the same `url` per item and request, so the assistant can give the link to the user.
+
 ## 6 Permissions
 
 Names as in the other servers: Allowed, Ask, Blocked.
@@ -96,14 +108,14 @@ Names as in the other servers: Allowed, Ask, Blocked.
 | `snow_get_request` | Status of an own request (REQ, RITM, approvals) | Read |
 | `snow_list_my_requests` | Own open requests | Read |
 
-Every tool answer contains no cookies, tokens or headers. Without a connection the server tells the assistant to open the Manager.
+Every answer about an item or request contains its `url` (section 5a). No answer contains cookies, tokens or headers. Without a connection the server tells the assistant to open the Manager.
 
 ## 8 Ordering and approval
 
 1. Assistant calls `snow_order_item` with item and variables.
 2. Server checks Read and Order of the item and validates mandatory variables against `snow_get_item`.
-3. Allowed → order. Ask → approval window in the Manager (item, path, rule, form values, price, who it is for, countdown). Blocked → refused with the reason.
-4. Answer to the assistant: REQ number and request `sys_id`. Approvals inside ServiceNow still apply.
+3. Allowed → order. Ask → approval window in the Manager (item with link, path, rule, form values, price, who it is for, countdown). Blocked → refused with the reason.
+4. Answer to the assistant: REQ number, request `sys_id` and link. Approvals inside ServiceNow still apply.
 5. Every call goes to the log.
 
 ## 9 Manager UI
@@ -113,8 +125,8 @@ Design: [Snow MCP Manager – UI](https://claude.ai/artifact/HZcEH5N6RgVjuKmoGze
 | Page | Content |
 |---|---|
 | Overview | Connection, sign-in, active clients |
-| Connection | Instance URL, Edge profile, sign-in state, test, sign in again, sign out, cache figures |
-| Catalog & permissions | Tree catalog → category → item, Read and Order per level, inherited values faded, search, filter, "Load 50 more" |
+| Connection | Instance URL, portal path, Edge profile, sign-in state, test, sign in again, sign out, cache figures |
+| Catalog & permissions | Tree catalog → category → item, names link to ServiceNow, Read and Order per level, inherited values faded, search, filter, "Load 50 more" |
 | Log | Every call with rule and result |
 | MCP clients | Copied 1:1 from AzDO MCP |
 | Settings | Updates, autostart |
@@ -146,10 +158,10 @@ Test question (proposed): "Which catalog items can I order?"
 
 ## 13 Tests
 
-- Unit tests: permission resolution (inheritance, several categories, Read blocks Order), variable validation, cache paging.
+- Unit tests: permission resolution (inheritance, several categories, Read blocks Order), variable validation, cache paging, link building.
 - Contract tests against recorded ServiceNow responses (anonymised).
 - Test that no log or cache file contains cookie or token values.
-- Manual test on the company laptop: sign-in, search, read, one approved order.
+- Manual test on the company laptop: sign-in, search, read, open in ServiceNow, one approved order.
 
 ## 14 Open points
 
@@ -160,8 +172,10 @@ Test question (proposed): "Which catalog items can I order?"
 | Approval window: "Always allow this item" checkbox (sets Order = Allowed on the item) | open |
 | Orders for other people (`requested_for`, reference variables): show and allow separately | open, recommended |
 | `snow_find_user` own permission | open |
+| Session data never in log or cache | to prove by test |
 | Container variables of complex items (onboarding) | not read yet |
 | Test question | proposed |
+| Portal path of the instance for links | `sp` worked in spike 1; check |
 
 ## 15 Plan
 
