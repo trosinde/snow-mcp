@@ -1,0 +1,22 @@
+schema: spec-driven
+
+context: |
+  Snow MCP Manager: an MCP server for the ServiceNow service catalog plus a WPF tray app that manages
+  the connection, catalog permissions, approvals and the client setup. Template: trosinde/AzDO-mcp.
+  - Platform: Windows 10/11 only, .NET 10. Everything runs as the normal user:
+    no admin rights, no UAC, no writes outside the user profile (%LOCALAPPDATA%, %APPDATA%, HKCU).
+  - Projects: SnowMcp.Core, SnowMcp.Server, SnowMcp.Manager.Core (net10.0, testable on Linux),
+    SnowMcp.Manager (net10.0-windows, WPF), tests/SnowMcp.Tests.
+  - No new NuGet packages in Core/Server/Manager.Core without asking the owner.
+  - Secrets: ServiceNow session cookies and tokens never on disk outside the Windows Credential Manager,
+    never in logs, tool results, client configs, tests or commits.
+    No real instance URLs, names, ticket numbers or sys_ids anywhere in the repo; use placeholders
+    such as https://snow.example.local and "Max Muster". The repository is public.
+  - Source of truth for scope and decisions: docs/planning.md.
+  - Everything in English: artifacts, user-facing UI strings, server messages and the manual.
+
+rules:
+  specs:
+    - Quote UI strings exactly as the application shows them.
+  tasks:
+    - Every task states how it is verified (test name, command or manual check).
