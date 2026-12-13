@@ -19,8 +19,8 @@ Snow MCP follows the same frame as the other MCP servers (AzDO, SonarQube, Polar
 | 1 ✓ | Spike 3: my pending approvals ([docs/spikes/03-pending-approvals.md](spikes/03-pending-approvals.md)) – done | – |
 | 1 ✓ | Repository frame: OpenSpec change `setup-repository` – done (PRs #2–#4, setup applied, signing certificate in `build/signing/SnowMcp.cer`, change archived) | – |
 | 2 ✓ | Architecture decision from spike 2 (done: pipe service); approvals tool from spike 3 (done) | 1 |
-| **3** | **Concept document: finish the draft (architecture, open points)** – next | 2 |
-| 4 | Feature changes in OpenSpec (pipe service and Edge lifecycle, catalog, permissions, tools, release and packaging, client page copied 1:1 from AzDO-mcp #7) | 3 + repository frame |
+| 3 ✓ | Concept document: architecture and open points decided (PR #5) | 2 |
+| **4** | **Feature changes in OpenSpec** – pipe service and Edge lifecycle done (`add-session-service`, PR #7); next: catalog, permissions, tools, release and packaging, client page copied 1:1 from AzDO-mcp #7 | 3 + repository frame |
 | 5 | Implementation | 4 |
 
 Names: repo `trosinde/snow-mcp`, server `snow-mcp.exe`, Manager `SnowMcp.Manager.exe`, MCP server name `servicenow`.
@@ -112,7 +112,10 @@ Tray icon: petrol rounded square with a snowflake and a mint dot, so it differs 
 - Unit tests: permission resolution (inheritance, several categories, Read blocks Order), variable validation, cache paging, link building.
 - Contract tests against recorded, anonymised ServiceNow responses.
 - Check that no log or cache file contains cookie or token values.
-- Manual test on the company laptop: sign-in, search, read, open in ServiceNow, one approved order.
+- Manual test on the company laptop, once at the end after all feature changes (owner decision 2026-12-13):
+  - Session service: settings with the real instance, `snow-mcp.exe check` prints `Connected to <host>.`, note whether a window appeared (MFA, off-screen sign-in), Edge gone 30 s after the check, session still valid after 1 h; results in `docs/spikes/02-session-outside-browser.md` (no instance names).
+  - Owner reads the "Session service" section in `docs/development.md` and the `CLAUDE.md` layout.
+  - Features: sign-in, search, read, open in ServiceNow, one approved order, pending approvals.
 
 ## MCP tools (draft)
 
