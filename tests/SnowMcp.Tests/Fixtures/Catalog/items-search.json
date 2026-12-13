@@ -1,0 +1,4 @@
+{"result":[
+  {"sys_id":"e0000000000000000000000000000001","name":"Standard Laptop","short_description":"14 or 16 inch laptop","price":"$1,200.00","localized_price":"$1,200.00","catalogs":[{"sys_id":"c0000000000000000000000000000001","title":"Service Catalog"}],"category":{"sys_id":"d0000000000000000000000000000011","title":"Laptops"},"type":"item"},
+  {"sys_id":"e0000000000000000000000000000002","name":"Laptop Docking Station","short_description":"USB-C dock","price":"0","catalogs":[{"sys_id":"c0000000000000000000000000000001","title":"Service Catalog"}],"category":{"sys_id":"d0000000000000000000000000000011","title":"Laptops"},"type":"item"}
+]}

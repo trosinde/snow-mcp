@@ -62,8 +62,36 @@ For manual runs and tests, environment variables keep the real profile untouched
 meet). The `testing` section of the settings file (`allowLoopbackHttp`, `signInGraceSeconds`, `signInTimeoutSeconds`,
 `idleSeconds`, `lastClientSeconds`) is for automated tests only.
 
-The tests in `EdgeSessionTests`, `ServiceProcessTests`, `JobObjectTests` and `OrphanCleanerTests` start the real Edge
-against a local fake instance (`FakeInstance`); they run on Windows and are skipped on Linux.
+The tests in `EdgeSessionTests`, `ServiceProcessTests`, `McpProcessTests`, `JobObjectTests` and `OrphanCleanerTests`
+start the real Edge against a local fake instance (`FakeInstance`); they run on Windows and are skipped on Linux.
+
+## MCP server
+
+`snow-mcp.exe --stdio` is the MCP server `servicenow` (package `ModelContextProtocol`, mapping in
+`SnowMcp.Server/McpSetup.cs`). Tools, argument checks and answers live in `SnowMcp.Core/Tools`, the ServiceNow calls
+in `SnowMcp.Core/Catalog`; both are platform-free and tested on Linux with a fake `ISnowApi` and the anonymised
+fixtures in `tests/SnowMcp.Tests/Fixtures/Catalog`.
+
+| Tool | What |
+|---|---|
+| `snow_search_items` | server-side search (`/api/sn_sc/servicecatalog/items?sysparm_text=`), `limit` 1–50, `offset` |
+| `snow_list_categories` | catalogs with top-level categories; a catalog's top-level categories; a category's subcategories and 50 items per page |
+| `snow_get_item` | item details as plain text and its form variables |
+
+Every item and category carries `url` into the portal (`portalPath`, default `sp`). Tool arguments are checked before
+any call (`sys_id` = 32 hex characters, no unknown arguments) and reach ServiceNow only as URL-encoded query values.
+The server keeps one pipe connection to the session service while it runs.
+
+| File | Content |
+|---|---|
+| `%LOCALAPPDATA%\SnowMcpData\catalog-cache.json` | catalogs, categories and items that were loaded or found (metadata only, at most 20 000 items); written under a named mutex, a damaged file is moved to `.bad` |
+| `%LOCALAPPDATA%\SnowMcpData\logs\server-<date>.log` | one line per tool call: tool, `ok` or error text, number of results, `sys_id`, duration; never search terms |
+
+Until the MCP client page exists, register the server by hand, for example in Claude Code:
+
+```powershell
+claude mcp add servicenow -- "C:\path\to\snow-mcp.exe" --stdio
+```
 
 ## Workflows
 

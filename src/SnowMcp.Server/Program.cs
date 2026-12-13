@@ -11,7 +11,7 @@ if (args.Contains("--version"))
 }
 
 var command = args.FirstOrDefault();
-if (command is "service" or "check" && !OperatingSystem.IsWindows())
+if (command is "service" or "check" or "--stdio" && !OperatingSystem.IsWindows())
 {
     Console.Error.WriteLine("The session service needs Windows (Microsoft Edge, named pipe).");
     return 3;
@@ -24,6 +24,8 @@ if (OperatingSystem.IsWindows())
     {
         case "service":
             return await SessionService.RunAsync(paths);
+        case "--stdio":
+            return await StdioServer.RunAsync(paths);
         case "check":
             return await CheckCommand.RunAsync(paths, new NamedPipeConnector(SessionPipe.PipeName(paths)), new ServiceStarter(), Console.Error, CancellationToken.None);
     }
@@ -32,9 +34,11 @@ if (OperatingSystem.IsWindows())
 Console.Error.WriteLine($"""
     {ProductInfo.ServerName} {ProductInfo.Version} – MCP server for the ServiceNow service catalog
 
-    Usage:  snow-mcp.exe check      check the connection to ServiceNow
+    Usage:  snow-mcp.exe --stdio    MCP server (started by the MCP client)
+            snow-mcp.exe check      check the connection to ServiceNow
             snow-mcp.exe service    session service (started by snow-mcp.exe itself)
 
-    The MCP server comes with the next changes. {ProductInfo.ProductName} will manage the connection.
+    The server is started by an MCP client (Claude Code, GitHub Copilot, OpenCode).
+    {ProductInfo.ProductName} will manage the connection.
     """);
 return 2;
