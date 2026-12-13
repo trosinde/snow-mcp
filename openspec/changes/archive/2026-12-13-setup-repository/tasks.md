@@ -31,4 +31,4 @@ Template for every copied file: `trosinde/AzDO-mcp`, branch `main`. Rename as in
 - [x] 5.2 `grep -riE "azdo|azure devops|\bPAT\b|dpapi" --exclude-dir=.git --exclude-dir=openspec .` finds nothing that does not belong to Snow MCP
 - [ ] 5.3 Pull request, all checks green, owner review and squash merge
 - [x] 5.4 Owner, local Claude Code with `gh` admin rights: `/setup-repository` → `Setup-Repository.ps1 -WhatIf`, then apply; `Test-RepositorySetup.ps1` all `OK`; public certificate and thumbprint committed through a pull request
-- [ ] 5.5 After 5.4: `openspec archive setup-repository`
+- [x] 5.5 After 5.4: `openspec archive setup-repository`
