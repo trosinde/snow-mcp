@@ -29,12 +29,12 @@
 
 - [x] 5.1 Server: `SessionSnowApi` over `SessionClient` (lazy connect, keep, reconnect once) – verify: `SessionSnowApiTests` with the fake connector and starter from `SessionClientTests`
 - [x] 5.2 Server: `McpSetup` and `--stdio` in `Program.cs` (usage text, exit codes 2 and 3) – verify: `McpSetupTests` (three tools, read-only hints, server name `servicenow`), `ProgramTests` for exit codes on Linux
-- [ ] 5.3 Windows: MCP end-to-end with the real Edge against `FakeInstance` serving the fixtures: `initialize`, `tools/list`, `snow_search_items`, `snow_get_item` over stdio – verify: `McpProcessTests` in collection "Real Edge" (stdout only JSON-RPC, links on the fake host, no Edge left after exit)
+- [x] 5.3 Windows: MCP end-to-end with the real Edge against `FakeInstance` serving the fixtures: `initialize`, `tools/list`, `snow_search_items`, `snow_get_item` over stdio – verify: `McpProcessTests` in collection "Real Edge" (stdout only JSON-RPC, links on the fake host, no Edge left after exit)
 
 ## 6. Docs and checks
 
 - [ ] 6.1 `docs/development.md`: MCP server section (manual run with `SNOWMCP_*`, Claude Code entry `snow-mcp.exe --stdio`, cache and log files); `CLAUDE.md` layout – verify: owner reads it at the final manual test
-- [ ] 6.2 Full run – verify: `dotnet test --solution SnowMcp.slnx`, `openspec validate --all --strict`, CI green on Windows and Linux, `grep -rn "g_ck" src/` finds only the call script, the sign-in check and comments
+- [x] 6.2 Full run – verify: `dotnet test --solution SnowMcp.slnx`, `openspec validate --all --strict`, CI green on Windows and Linux, `grep -rn "g_ck" src/` finds only the call script, the sign-in check and comments
 
 ## Workflow follow-up
 
