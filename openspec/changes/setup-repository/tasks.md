@@ -3,21 +3,21 @@ Template for every copied file: `trosinde/AzDO-mcp`, branch `main`. Rename as in
 ## 1. Build frame (branch `change/setup-repository`)
 
 - [x] 1.1 Copy and rename `global.json`, `Directory.Build.props`, `Directory.Packages.props`, `.editorconfig`, `.gitattributes`, `.gitignore`, `dotnet-tools.json` – verify: files exist, `grep -ri azdo` finds nothing in them
-- [ ] 1.2 Create `SnowMcp.slnx` with `src/SnowMcp.Core`, `src/SnowMcp.Server`, `src/SnowMcp.Manager.Core` (net10.0), `src/SnowMcp.Manager` (net10.0-windows, WPF, empty tray app) and `tests/SnowMcp.Tests` (xUnit v3, Microsoft.Testing.Platform, one smoke test) – verify: `dotnet build SnowMcp.slnx` and `dotnet test --solution SnowMcp.slnx` pass on Windows; Core, Server, Manager.Core and tests build on Linux
+- [x] 1.2 Create `SnowMcp.slnx` with `src/SnowMcp.Core`, `src/SnowMcp.Server`, `src/SnowMcp.Manager.Core` (net10.0), `src/SnowMcp.Manager` (net10.0-windows, WPF, empty tray app) and `tests/SnowMcp.Tests` (xUnit v3, Microsoft.Testing.Platform, one smoke test) – verify: `dotnet build SnowMcp.slnx` and `dotnet test --solution SnowMcp.slnx` pass on Windows; Core, Server, Manager.Core and tests build on Linux
 - [x] 1.3 Package versions only in `Directory.Packages.props`, same versions as the template – verify: no `Version=` in any `.csproj`
 
 ## 2. CI
 
-- [ ] 2.1 Copy `.github/workflows/ci.yml` with the jobs `Build and test (Windows)`, `OpenSpec validate`, `Core tests (Linux) and licences`; no coverage gate yet, no manual build – verify: all three jobs green on the pull request
-- [ ] 2.2 Copy `build/check-licenses.py` – verify: Linux job runs it and passes
-- [ ] 2.3 Copy `.github/workflows/security.yml` and `.github/dependabot.yml` – verify: workflow runs green on the pull request
+- [x] 2.1 Copy `.github/workflows/ci.yml` with the jobs `Build and test (Windows)`, `OpenSpec validate`, `Core tests (Linux) and licences`; no coverage gate yet, no manual build – verify: all three jobs green on the pull request
+- [x] 2.2 Copy `build/check-licenses.py` – verify: Linux job runs it and passes
+- [x] 2.3 Copy `.github/workflows/security.yml` and `.github/dependabot.yml` – verify: workflow runs green on the pull request
 - [x] 2.4 Copy `.github/pull_request_template.md`
 
 ## 3. Repository setup as code
 
 - [x] 3.1 Copy and rename `build/RepositoryState.ps1`, `build/Setup-Repository.ps1`, `build/Test-RepositorySetup.ps1`; remove the AzDO-only step that extracts the certificate from an existing release – verify: `pwsh ./build/Test-RepositorySetup.ps1 -?` shows help; `grep -ri azdo build/` finds nothing
 - [ ] 3.2 Copy `.claude/commands/setup-repository.md` and rewrite it for a first setup: no existing release, certificate created by the script – verify: owner reads it
-- [ ] 3.3 Copy `.github/workflows/signing-test.yml`, adapted to the skeleton (signs `SnowMcp.Manager.exe` with a throwaway certificate, tamper check) – verify: green on the pull request
+- [x] 3.3 Copy `.github/workflows/signing-test.yml`, adapted to the skeleton (signs `SnowMcp.Manager.exe` with a throwaway certificate, tamper check) – verify: green on the pull request
 
 ## 4. Repository files
 
