@@ -12,6 +12,23 @@ internal static class SessionService
 {
     public static async Task<int> RunAsync(AppPaths paths)
     {
+        try
+        {
+            return await RunCoreAsync(paths).ConfigureAwait(false);
+        }
+#pragma warning disable CA1031 // The service has no console: every crash must reach the log.
+        catch (Exception ex)
+#pragma warning restore CA1031
+        {
+            // Type and message only: neither carries session values (they never leave Edge).
+            new FileSessionLog(paths.LogDirectory, TimeProvider.System).Write($"service failed: {ex.GetType().Name}: {ex.Message}", null, null, null, TimeSpan.Zero);
+            await Console.Error.WriteLineAsync($"Session service failed: {ex.Message}").ConfigureAwait(false);
+            return 1;
+        }
+    }
+
+    private static async Task<int> RunCoreAsync(AppPaths paths)
+    {
         using var mutex = new Mutex(true, SessionPipe.MutexName(paths), out var createdNew);
         if (!createdNew)
         {

@@ -34,7 +34,14 @@ public sealed class ServiceProcessTests : IDisposable
         var output = p.StandardOutput.ReadToEndAsync(TestContext.Current.CancellationToken);
         await p.WaitForExitAsync(TestContext.Current.CancellationToken).WaitAsync(TimeSpan.FromSeconds(90), TestContext.Current.CancellationToken);
         Assert.Equal("", await output); // stdout stays free for MCP
-        return (p.ExitCode, (await error).Trim());
+        var text = (await error).Trim();
+        if (text.StartsWith("Snow MCP session service did not answer", StringComparison.Ordinal) && Directory.Exists(_profile.LogDirectory))
+        {
+            // Diagnostics for CI: the service has no console, its log says why it did not answer.
+            text += Environment.NewLine + string.Concat(Directory.GetFiles(_profile.LogDirectory).Select(File.ReadAllText));
+        }
+
+        return (p.ExitCode, text);
     }
 
     /// <summary>Service processes of this test: snow-mcp.exe whose environment we cannot read, so by start time.</summary>

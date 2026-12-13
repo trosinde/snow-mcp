@@ -17,7 +17,10 @@ internal static class SessionPipe
 
     public static string MutexName(AppPaths paths) => $@"Local\SnowMcp.Session.{Sid}{paths.InstanceSuffix}";
 
-    /// <summary>Server end: local only, own user only (ACL and <see cref="PipeOptions.CurrentUserOnly"/>).</summary>
+    /// <summary>
+    /// Server end: local only, own user only, through the ACL (the own SID allowed, network logons denied).
+    /// <see cref="PipeOptions.CurrentUserOnly"/> is set on the client side, which checks the pipe owner.
+    /// </summary>
     public static NamedPipeServerStream CreateServer(string name)
     {
         var security = new PipeSecurity();
@@ -25,7 +28,7 @@ internal static class SessionPipe
         security.AddAccessRule(new PipeAccessRule(new SecurityIdentifier(WellKnownSidType.NetworkSid, null), PipeAccessRights.FullControl, AccessControlType.Deny));
         return NamedPipeServerStreamAcl.Create(
             name, PipeDirection.InOut, NamedPipeServerStream.MaxAllowedServerInstances, PipeTransmissionMode.Byte,
-            PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly, 0, 0, security);
+            PipeOptions.Asynchronous, 0, 0, security);
     }
 }
 
