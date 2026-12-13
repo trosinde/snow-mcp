@@ -1,6 +1,6 @@
 # Spike 3: Read my pending approvals
 
-Date: 2026-12-13 · Status: **open – runs together with spike 2** · Predecessor: [Spike 1](01-browser-session-access.md)
+Date: 2026-12-13 · Status: **done** · Predecessor: [Spike 1](01-browser-session-access.md)
 
 Goal: the MCP server can list the approvals waiting for **me** in ServiceNow, so a morning routine of the assistant can present them. Read-only: this spike approves, rejects or changes nothing.
 
@@ -37,11 +37,13 @@ Goal: the MCP server can list the approvals waiting for **me** in ServiceNow, so
 ## Results
 | Question | Result | Note |
 |---|---|---|
-| Q1 | | |
-| Q2 | | |
-| Q3 | | |
-| Q4 | | |
-| Q5 | | |
-| Q6 | | |
+| Q1 | **OK** | Status 200 as `fetch` inside Edge (outside Edge not possible, see spike 2 Q1). 1 pending approval for me, `source_table` = `sc_req_item`, state Requested, `due_date` set. |
+| Q2 | **OK** | Filled fields: `sys_id, sys_created_on, sysapproval, due_date, state, document_id, source_table`. `approval_source` was empty. With `sysparm_display_value=true` `document_id` is display text; read the raw `document_id` (sys_id) in a second call. |
+| Q3 | **OK** | Raw `document_id` → `sc_req_item/<id>`: item, requested for, opened by, short description and price readable. Variables via `sc_item_option_mtom`: status 200, 10 entries. |
+| Q4 | **Partly clear** | `sys_user_delegate` readable (200, 9 rows; direction delegate/delegator not checked). Without the approver filter 50 (= the limit) pending approvals are visible, so the "me" filter is needed and delegated ones must be checked separately: use `approver IN (me, delegators)`. |
+| Q5 | **Portal link** | `/sp?id=approval&table=sysapproval_approver&sys_id=<id>` shows Approve and Reject. The classic `/sysapproval_approver.do?...` redirects to the Next Experience frame and was empty on load. Not tested: other portal names. |
+| Q6 | **Fast** | 1 entry, 171 ms for the list query. |
+
+**Consequence:** tool `snow_list_my_approvals` is possible as planned, running inside the browser (pipe service).
 
 Run it with the Copilot prompt [`.github/prompts/spike-03.prompt.md`](../../.github/prompts/spike-03.prompt.md).

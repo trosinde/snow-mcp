@@ -17,7 +17,7 @@ Snow MCP follows the same frame as the other MCP servers (AzDO, SonarQube, Polar
 |---|---|---|
 | **1** | **Spike 2: session outside the browser** ([docs/spikes/02-session-outside-browser.md](spikes/02-session-outside-browser.md)) | – |
 | **1** | **Spike 3: my pending approvals** ([docs/spikes/03-pending-approvals.md](spikes/03-pending-approvals.md)), same session, run together with spike 2 | – |
-| 2 | Architecture decision from spike 2; approvals tool from spike 3 (stdio only, or stdio plus pipe service) | 1 |
+| 2 | Architecture decision from spike 2 (done: pipe service); approvals tool from spike 3 (done) | 1 |
 | 3 | Concept document: finish the draft (architecture, open points) | 2 |
 | 4 | OpenSpec, pipelines, docs as in AzDO MCP; client page copied 1:1 from AzDO-mcp #7 | 3 |
 | 5 | Implementation | 4 |
@@ -35,9 +35,10 @@ Spike 1 (browser session reaches the REST APIs) is done: [docs/spikes/01-browser
 - Expired session (redirect, 401, HTML instead of JSON): renewed silently, the call is repeated once.
 - Built so it can later be swapped for an official OAuth client.
 
-### Architecture (pending spike 2)
-- Default: plain stdio like the other servers. The first client fetches the session from Edge and stores it in the Windows Credential Manager; further clients reuse it. One Edge, one sign-in, at most one MFA prompt.
-- Fallback, only if the session is bound to the browser: a central service on a named pipe that sends all calls through one Edge. The stdio adapter starts and checks the service itself (lesson from the intranet scraper, whose service was not listening on its pipe).
+### Architecture
+Decided by [spike 2](spikes/02-session-outside-browser.md): the session is bound to the browser, so plain stdio with a stored session does not work.
+- A central service on a named pipe sends all calls as `fetch` through one Edge. The stdio adapter starts and checks the service itself (lesson from the intranet scraper, whose service was not listening on its pipe).
+- **No Edge process may be left running.** The service owns exactly one hidden Edge with its own profile folder and must: start it with a tracked process handle (Windows Job Object, kill on close); close it when idle (e.g. 10 min, restart on next call); close it when the last adapter disconnects, on service exit and on crash; on start, kill orphaned Edge processes that use its profile folder (command-line match) before launching a new one; show a clear status and offer "Stop Edge" in the Manager. Verified by a test: after shutdown no `msedge.exe` with the service's profile folder is left.
 
 ### Catalog
 - After the instance URL is set, the Manager loads catalogs and categories only.
@@ -125,7 +126,7 @@ Not planned: cancelling, approving or rejecting, incidents, changes, anything el
 
 | Topic | Needed for | State |
 |---|---|---|
-| Spike 2 result and architecture decision | Concept, OpenSpec | open, step 1 |
+| Spike 2 result and architecture decision | Concept, OpenSpec | done: pipe service |
 | Spike 3 result: approvals readable, details, delegations, link | `snow_list_my_approvals` | open, step 1 |
 | Morning routine: where it runs (assistant on the laptop with the MCP server) and what it shows | Approvals | open, after spike 3 |
 | Approval by IT security / ServiceNow platform team | Release | open |

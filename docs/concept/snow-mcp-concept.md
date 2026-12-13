@@ -1,6 +1,6 @@
 # Snow MCP – Concept
 
-Status: draft, 2026-12-13 · Owner: trosinde · Architecture decision pending [spike 2](../spikes/02-session-outside-browser.md)
+Status: draft, 2026-12-13 · Owner: trosinde · Architecture decided by [spike 2](../spikes/02-session-outside-browser.md): variant B (pipe service)
 
 Derived from [docs/planning.md](../planning.md), which is the source of truth. On any conflict, the planning document wins; change it there first, then here.
 
@@ -36,7 +36,7 @@ Template: AzDO MCP, client page in the state of AzDO-mcp #7.
 |---|---|
 | `snow-mcp.exe` | MCP server (stdio), started by each client |
 | `SnowMcp.Manager.exe` | Tray app: connection, catalog and permissions, log, client setup, approval windows |
-| Session provider | Gets cookies and `X-UserToken` from Edge, renews them, stores them |
+| Session service | Owns one hidden Edge, runs all calls as `fetch` in it, renews the session, keeps the Edge lifecycle (3.4) |
 | Catalog cache | Catalogs, categories, loaded items, permissions |
 
 ### 3.2 Sign-in
@@ -49,7 +49,7 @@ Spike 1 showed: ServiceNow REST accepts session cookie + `X-UserToken` (`g_ck`) 
 - When the session expires (redirect, 401, HTML instead of JSON), the provider renews it silently and repeats the call once.
 - The building block comes from the intranet scraper.
 
-### 3.3 Variants – decided by spike 2
+### 3.3 Variants – decided by spike 2: **B**
 
 | | A: stdio only (default) | B: stdio + pipe service (fallback) |
 |---|---|---|
@@ -58,7 +58,16 @@ Spike 1 showed: ServiceNow REST accepts session cookie + `X-UserToken` (`g_ck`) 
 | Edge instances | one, only while signing in | one, permanently |
 | Risk | none known | service not listening (seen in the intranet scraper) → adapter starts and checks the service itself, with a clear error |
 
-Spike 2 also answers: silent sign-in (Q2), access to HttpOnly cookies (Q3), session lifetime and `g_ck` rotation (Q4).
+Spike 2 result: the session is bound to the browser (outside Edge 401, inside Edge 200), so variant B. Sign-in was silent, HttpOnly cookies are readable but unusable outside Edge, `g_ck` did not rotate; session lifetime (1 h / 4 h) is not measured yet.
+
+### 3.4 Edge lifecycle (requirement)
+
+The final solution must never leave Edge processes running in the background.
+- One Edge only, own profile folder, started and tracked by the service with a Job Object (kill on close).
+- Closed when idle (e.g. 10 min; restarted on the next call), when the last adapter disconnects, on service exit and on crash.
+- On start the service kills orphaned Edge processes that use its profile folder before launching a new one.
+- The Manager shows whether Edge is running and has "Stop Edge".
+- Test: after shutdown no `msedge.exe` with the service's profile folder remains.
 
 ## 4 Catalog
 
@@ -178,8 +187,8 @@ Test question (proposed): "Which catalog items can I order?"
 
 | Topic | State |
 |---|---|
-| Spike 2 result and variant A or B | open, next step |
-| Spike 3 result (approvals) | open, with spike 2 |
+| Spike 2 result and variant A or B | done: B |
+| Spike 3 result (approvals) | done |
 | Morning routine: where it runs and what it shows | open |
 | Approval by IT security / ServiceNow platform team | open |
 | Approval window: "Always allow this item" checkbox (sets Order = Allowed on the item) | open |

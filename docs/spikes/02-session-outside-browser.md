@@ -1,6 +1,6 @@
 # Spike 2: Session outside the browser
 
-Date: 2026-12-13 · Status: **open – step 1 of the plan** · Predecessor: [Spike 1](01-browser-session-access.md)
+Date: 2026-12-13 · Status: **done (1 h / 4 h lifetime test not run)** · Predecessor: [Spike 1](01-browser-session-access.md)
 
 This spike decides the architecture (see [planning](../planning.md)). Read-only calls only: no `order_now`, no `add_to_cart`.
 
@@ -32,11 +32,11 @@ This spike decides the architecture (see [planning](../planning.md)). Read-only 
 ## Results
 | Question | Result | Note |
 |---|---|---|
-| Q1 | | |
-| Q2 | | |
-| Q3 | | |
-| Q4 | | |
+| Q1 | **Session is bound to the browser** | Cookies (8) + `X-UserToken` taken from Edge, sent from a separate PowerShell process: 401 on all read tests 0–4. Also 401 with the identical Edge user agent, with fresh cookies/token after a page change, and without the token. The same call as `fetch` inside Edge: 200. |
+| Q2 | **Silent** | Fresh profile folder, visible window, 25 s: landed on the portal without any click, no login/MFA page. Run twice with the same result. Headless (`--headless=new`) not run yet. |
+| Q3 | **Yes** | 8 cookies for the instance, 7 of them HttpOnly (incl. `JSESSIONID`, `glide_user_route`, `BIGipServer…`); `g_ck` (72 chars) readable via `Runtime.evaluate`. Reading them works, but they are useless outside Edge (Q1). |
+| Q4 | **`g_ck` stable, lifetime not measured** | `g_ck` equal after 5 API calls and after a page change; cookies equal too. 1 h and 4 h checks skipped on request. |
 
-**Architecture decision:** _open until results are in_
+**Architecture decision:** **Variant B – stdio adapter + central pipe service.** All calls run as `fetch` inside one Edge that the service owns. Variant A (cookies in the Credential Manager, `HttpClient`) is dropped. Requirement from this: the service must not leave Edge processes running, see [planning](../planning.md#architecture) and the concept, section 3.4.
 
 Run it with the Copilot prompt [`.github/prompts/spike-02.prompt.md`](../../.github/prompts/spike-02.prompt.md).
