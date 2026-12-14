@@ -25,7 +25,7 @@ Source state: AzDO-mcp `a91f09b` (PR #7). Test names are AzDO's, renamed only wh
 ## 4. Docs and checks
 
 - [x] 4.1 `docs/development.md`: Manager pages (MCP clients), client files written, backup naming; CLAUDE.md layout row of `SnowMcp.Manager` names the page; `docs/planning.md` status (client page done) and final-test list (one client per tool, test question) – verify: owner reads them at the final manual test (listed in the final manual test in `docs/planning.md`)
-- [ ] 4.2 Full run – verify: `dotnet test --solution SnowMcp.slnx`, `openspec validate --all --strict`, CI green on Windows and Linux, `git diff main -- Directory.Packages.props` empty, `grep -rn "azure-devops\|azdo-mcp" src tests` empty
+- [x] 4.2 Full run – verify: `dotnet test --solution SnowMcp.slnx`, `openspec validate --all --strict`, CI green on Windows and Linux, `git diff main -- Directory.Packages.props` empty, `grep -rn "azure-devops\|azdo-mcp" src tests` empty
 
 ## Workflow follow-up
 
