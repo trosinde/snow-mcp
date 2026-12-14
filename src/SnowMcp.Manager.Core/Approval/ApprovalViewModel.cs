@@ -31,12 +31,13 @@ public sealed class ApprovalViewModel(ApprovalRequest request, TimeProvider time
 
     public string Title => TitleBefore + ItemName + TitleAfter;
 
-    public IReadOnlyList<(string Label, string Value)> Rows =>
+    /// <summary>The rows Catalog, Rule, Ordered as and Price; records, because WPF binds properties, not tuple fields.</summary>
+    public IReadOnlyList<FormValue> Rows =>
     [
-        ("Catalog", request.CatalogPath),
-        ("Rule", request.Rule),
-        ("Ordered as", OrderedAs),
-        ("Price", request.Price ?? "–"),
+        new("Catalog", request.CatalogPath),
+        new("Rule", request.Rule),
+        new("Ordered as", OrderedAs),
+        new("Price", request.Price ?? "–"),
     ];
 
     public IReadOnlyList<FormValue> Values => request.Values;

@@ -176,8 +176,8 @@ public class ApprovalTextTests
         var vm = new ApprovalViewModel(ApprovalDemo.Sample() with { Client = "Claude Code", CreatedAt = now, ExpiresAt = now + TimeSpan.FromSeconds(102) }, time);
         Assert.Equal("Claude Code wants to order «Sample item» for Max Muster", vm.Title);
         Assert.Equal("Denied in 1:42", vm.Countdown);
-        Assert.Equal(("Rule", "Ask, set on the item"), vm.Rows[1]);
-        Assert.Equal(("Ordered as", "You, through your sign-in"), vm.Rows[2]);
+        Assert.Equal(new FormValue("Rule", "Ask, set on the item"), vm.Rows[1]);
+        Assert.Equal(new FormValue("Ordered as", "You, through your sign-in"), vm.Rows[2]);
         time.Advance(TimeSpan.FromMinutes(5));
         Assert.True(vm.Expired);
         Assert.Equal("Denied in 0:00", vm.Countdown);
