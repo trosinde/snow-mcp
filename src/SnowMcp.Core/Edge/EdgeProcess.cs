@@ -28,6 +28,9 @@ public sealed class EdgeProcess : IDisposable
 
     public bool HasExited => WaitForSingleObject(_process, 0) == WaitObject0;
 
+    /// <summary>Exit code of the main process; 259 (still active) while it runs.</summary>
+    public uint ExitCode => GetExitCodeProcess(_process, out var code) ? code : 0;
+
     /// <summary>Processes still running in the job (Edge and its children).</summary>
     public int ActiveProcesses =>
         QueryInformationJobObject(_job, JobObjectBasicAccountingInformation, out var info, Marshal.SizeOf<JobBasicAccountingInformation>(), IntPtr.Zero)

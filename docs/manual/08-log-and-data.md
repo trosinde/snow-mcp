@@ -53,7 +53,7 @@ Log files older than 30 days are deleted – by the MCP server at its start and 
 | `%LOCALAPPDATA%\SnowMcpData\EdgeProfile\` | the Edge profile of the session service with the ServiceNow session cookies | yes (delete with “Sign out & forget session”) |
 | `%LOCALAPPDATA%\SnowMcpData\catalog-cache.json` | names and places of loaded catalogs, categories and items (at most 20 000 items) | yes |
 | `%LOCALAPPDATA%\SnowMcpData\logs\calls-*.jsonl` | the tool call log | yes, 30 days |
-| `%LOCALAPPDATA%\SnowMcpData\logs\service-*.log` | the session service's own log: operation, method, path without query, status, duration | yes, 30 days |
+| `%LOCALAPPDATA%\SnowMcpData\logs\service-*.log` | the session service's own log: operation, method, path without query, status, duration, and for a failed call its error text | yes, 30 days |
 | `%LOCALAPPDATA%\SnowMcp\` | the program | replaced on update, removed on uninstall |
 
 The **session** – ServiceNow's cookies and the page token – exists only inside the Edge profile of the session service and, for the token, only in the memory of that Edge. Snow MCP never reads, copies, logs or returns it. It is never in a log, the cache, the settings, a tool answer, an error message or a client configuration.

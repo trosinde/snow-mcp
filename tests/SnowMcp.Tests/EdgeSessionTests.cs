@@ -74,22 +74,22 @@ public sealed class EdgeSessionTests : IAsyncDisposable
         var r = await CurrentUser(handler);
 
         Assert.Equal(200, r.Status);
-        Assert.Equal(calls + 2, _instance.ApiCalls);
+        // The rejected call, the sign-in check after the reload, and the repeated call.
+        Assert.Equal(calls + 3, _instance.ApiCalls);
         Assert.Equal(loads + 1, _instance.PageLoads);
     }
 
     [Fact]
-    public async Task Second_401_is_returned()
+    public async Task Token_the_instance_rejects_is_not_a_sign_in()
     {
-        var handler = Create();
+        var handler = Create(SessionTiming.Default with { SilentSignIn = TimeSpan.FromSeconds(1), SignInTimeout = TimeSpan.FromSeconds(3) });
         Assert.Equal(200, (await CurrentUser(handler)).Status);
-        var calls = _instance.ApiCalls;
         _instance.AlwaysUnauthorized = true;
 
         var r = await CurrentUser(handler);
 
-        Assert.Equal(401, r.Status);
-        Assert.Equal(calls + 2, _instance.ApiCalls);
+        Assert.Equal("Sign-in to 127.0.0.1 did not finish within 2 minutes.", r.Error);
+        Assert.Equal(EdgeState.Idle, _edge!.State);
     }
 
     [Fact]
