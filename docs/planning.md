@@ -20,7 +20,7 @@ Snow MCP follows the same frame as the other MCP servers (AzDO, SonarQube, Polar
 | 1 ✓ | Repository frame: OpenSpec change `setup-repository` – done (PRs #2–#4, setup applied, signing certificate in `build/signing/SnowMcp.cer`, change archived) | – |
 | 2 ✓ | Architecture decision from spike 2 (done: pipe service); approvals tool from spike 3 (done) | 1 |
 | 3 ✓ | Concept document: architecture and open points decided (PR #5) | 2 |
-| **4** | **Feature changes in OpenSpec** – pipe service and Edge lifecycle done (`add-session-service`, PR #7); catalog read and search done (`add-catalog-read`, PR #10, MCP server `--stdio`); permissions, approval window and Manager shell done (`add-catalog-permissions`, PR #13); ordering, own requests and people lookup done (`add-ordering-and-requests`, PR #16); approvals tool (`add-pending-approvals`); Connection page with forget session (`add-connection-page`); Log page and JSON-line tool call log implemented (`add-log-page`, PR open, final manual test pending); next: release and packaging, client page copied 1:1 from AzDO-mcp #7 | 3 + repository frame |
+| **4** | **Feature changes in OpenSpec** – pipe service and Edge lifecycle done (`add-session-service`, PR #7); catalog read and search done (`add-catalog-read`, PR #10, MCP server `--stdio`); permissions, approval window and Manager shell done (`add-catalog-permissions`, PR #13); ordering, own requests and people lookup done (`add-ordering-and-requests`, PR #16); approvals tool (`add-pending-approvals`); Connection page with forget session (`add-connection-page`, PR #28); Log page and JSON-line tool call log implemented (`add-log-page`, PR #27, final manual test pending); MCP clients page copied 1:1 from AzDO-mcp #7 (`add-client-setup`, PR #26); next: release and packaging | 3 + repository frame |
 | 5 | Implementation | 4 |
 
 Names: repo `trosinde/snow-mcp`, server `snow-mcp.exe`, Manager `SnowMcp.Manager.exe`, MCP server name `servicenow`.
@@ -91,6 +91,10 @@ Copied 1:1 from AzDO MCP (state of AzDO-mcp #7), code and OpenSpec spec only ren
 
 Test question: "Do I have pending approvals in ServiceNow?" (decided 2026-12-13; read-only, short answer).
 
+Owner decisions 2026-12-14:
+- VS Code workspace `.vscode/mcp.json` is written only into folders inside `%USERPROFILE%`; any other folder gets the dialog "Not added" ("The workspace folder must be inside your user profile. Copy the entry instead.").
+- Installed program path `%LOCALAPPDATA%\SnowMcp\current\snow-mcp.exe` (the portable path while not installed); the packaging change must keep this folder.
+
 ### UI design
 Design canvas: [Snow MCP Manager – UI](https://claude.ai/artifact/HZcEH5N6RgVjuKmoGze9g4) (private link, owner only). Screens: Catalog & permissions, Connection & sign-in, Approval window (Ask), Tray menu. Look and navigation as in DTrack MCP Manager; the MCP clients page is not drawn because it is copied from AzDO MCP.
 
@@ -127,6 +131,7 @@ Tray icon: petrol rounded square with a snowflake and a mint dot, so it differs 
   - Approvals on the real instance: `snow_list_my_approvals` with one own and one delegated approval (checks the direction of `sys_user_delegate`: the user is `delegate`), item details and form values shown, `since` with today's date (checks that `sys_created_on` literals compare in UTC), the link opens the approval with Approve and Reject.
   - Connection page: connect to the real instance from the page (comments in `settings.json` kept), `Test connection` shows the user's name (`user_display_name` present), `Sign in again`, `Sign out & forget session` (profile folder gone, next call signs in, note whether the MFA window appeared), pill while the confirmation window is shown.
   - Log page shows the order, the denied and the timed-out call with rule; REQ link opens.
+  - MCP clients page: one client per tool set up from the page (Claude Desktop or Claude Code, Copilot CLI or VS Code, OpenCode): backup file next to the client file, dialog "Added", status "set up"; after the client restart the test question "Do I have pending approvals in ServiceNow?" is answered. Look of the three cards, CLI | Desktop toggle, Windows | WSL, "Show prompt"/"Hide prompt", "Copy prompt". Owner reads the "MCP clients" section in `docs/development.md`.
   - Features: sign-in, search, read, open in ServiceNow, one approved order, pending approvals.
 
 ## MCP tools (draft)

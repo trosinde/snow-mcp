@@ -49,7 +49,8 @@ Snow MCP lacks them:
 - Theme keys used by `ClientsView.xaml` and missing in `Themes/Theme.xaml` (`H2`, `Hint`, `Mono`, `MonoFont`,
   `RowBorder`, `SubRowBg`, `WarnBg`, `LevelDot` with `OkDot`/`WarnDot`/`ErrDot`), values from AzDO's theme except
   accent colours, which stay Snow MCP's.
-If a sibling change (Connection, Log) merges first with an equivalent dialog interface, `Pill` or theme key, the
+Implemented with the Manager groundwork (PR #25) instead: `Platform/IDialogs.cs` (`ShowError` instead of `Error`,
+CA1716), `Platform/Pill.cs`, `Platform/WpfDialogs.cs` and the pill colours. If a sibling change (Connection, Log) merges first with an equivalent dialog interface, `Pill` or theme key, the
 implementation reuses it instead of adding a second one.
 
 ### D3 Constructor instead of ManagerContext
@@ -109,5 +110,5 @@ The copied code uses only `System.Text.Json`, `System.Diagnostics.Process` and W
 
 ## Open Questions
 
-- Workspace folder outside the user profile (D5.4): keep the restriction, or allow it because the user picks the
-  folder? Planned with the restriction until the owner decides.
+- Workspace folder outside the user profile (D5.4): decided by the owner on 2026-12-14 – keep the restriction
+  (recorded in docs/planning.md, "MCP client page").
