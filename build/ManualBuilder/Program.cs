@@ -53,7 +53,7 @@ public static partial class Program
 
     public static BuildResult Build(string inputDir, string version, string date)
     {
-        var index = Path.Combine(inputDir, "index.md");
+        var index = Path.Join(inputDir, "index.md");
         if (!File.Exists(index))
         {
             throw new FileNotFoundException($"{index} is missing.");
@@ -145,7 +145,7 @@ public static partial class Program
             switch (item)
             {
                 case LiteralInline literal:
-                    sb.Append(literal.Content.ToString());
+                    sb.Append(literal.Content.AsSpan());
                     break;
                 case CodeInline code:
                     sb.Append(code.Content);
@@ -277,7 +277,7 @@ public sealed partial class ImageEmbedder(string baseDir)
         }
 
         var alt = AltAttribute().Match(m.Value) is { Success: true } a ? WebUtility.HtmlDecode(a.Groups[1].Value) : string.Empty;
-        var path = Path.GetFullPath(Path.Combine(baseDir, src));
+        var path = Path.GetFullPath(Path.Join(baseDir, src));
         if (!File.Exists(path))
         {
             if (!_missing.Contains(src))
