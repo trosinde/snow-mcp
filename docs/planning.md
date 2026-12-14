@@ -20,7 +20,7 @@ Snow MCP follows the same frame as the other MCP servers (AzDO, SonarQube, Polar
 | 1 ✓ | Repository frame: OpenSpec change `setup-repository` – done (PRs #2–#4, setup applied, signing certificate in `build/signing/SnowMcp.cer`, change archived) | – |
 | 2 ✓ | Architecture decision from spike 2 (done: pipe service); approvals tool from spike 3 (done) | 1 |
 | 3 ✓ | Concept document: architecture and open points decided (PR #5) | 2 |
-| **4** | **Feature changes in OpenSpec** – pipe service and Edge lifecycle done (`add-session-service`, PR #7); catalog read and search done (`add-catalog-read`, PR #10, MCP server `--stdio`); permissions, approval window and Manager shell done (`add-catalog-permissions`, PR #13); next: ordering and requests, approvals tool, release and packaging, client page copied 1:1 from AzDO-mcp #7 | 3 + repository frame |
+| **4** | **Feature changes in OpenSpec** – pipe service and Edge lifecycle done (`add-session-service`, PR #7); catalog read and search done (`add-catalog-read`, PR #10, MCP server `--stdio`); permissions, approval window and Manager shell done (`add-catalog-permissions`, PR #13); ordering, own requests and people lookup (`add-ordering-and-requests`); next: approvals tool, release and packaging, client page copied 1:1 from AzDO-mcp #7 | 3 + repository frame |
 | 5 | Implementation | 4 |
 
 Names: repo `trosinde/snow-mcp`, server `snow-mcp.exe`, Manager `SnowMcp.Manager.exe`, MCP server name `servicenow`.
@@ -119,6 +119,7 @@ Tray icon: petrol rounded square with a snowflake and a mint dot, so it differs 
   - Owner reads the "Permissions and approvals" section in `docs/development.md`.
   - Permissions: set rules on the real catalog in the Manager page "Catalog & permissions", search no longer returns a Read-blocked item; `snow-mcp.exe approval-demo` with `Order` and with `Deny`; look of the main and approval windows; a second Manager start only shows the window.
   - Catalog on the real instance: `snow_list_categories` shows subcategories (endpoint `categories/<sys_id>` was never called before), an item with a container shows `fields_not_readable` or its fields, links open in the portal.
+  - Ordering on the real instance: one order with Ask and `Order` (REQ number and link returned, request visible in ServiceNow), one denied, one refused by the default rule; `snow_get_request` by REQ and by RITM number (the dot-walked "me" filter on `sc_req_item`), `snow_list_my_requests`, `snow_find_user` for a colleague; whether `order_now` needs `sysparm_requested_for` when the form has no "Requested for".
   - Features: sign-in, search, read, open in ServiceNow, one approved order, pending approvals.
 
 ## MCP tools (draft)
@@ -135,6 +136,9 @@ Tray icon: petrol rounded square with a snowflake and a mint dot, so it differs 
 | `snow_list_my_approvals` | Approvals waiting for me, with details and link; optional filter "since" | Approvals |
 
 Not planned: cancelling, approving or rejecting, incidents, changes, anything else outside the service catalog.
+
+Ordering decisions (`add-ordering-and-requests`, 2026-12-14): quantity 1, no cart, no attachments; masked (password)
+variables are refused; ordering for another person only through the item's own "Requested for" variable.
 
 ## Open
 

@@ -1,0 +1,4 @@
+{"result":[
+ {"sys_id":{"value":"b0000000000000000000000000000001","display_value":"b0000000000000000000000000000001"},"number":{"value":"RITM0010001","display_value":"RITM0010001"},"request":{"value":"f0000000000000000000000000000001","display_value":"REQ0010001"},"cat_item":{"value":"e0000000000000000000000000000001","display_value":"Standard Laptop"},"state":{"value":"2","display_value":"Work in Progress"},"stage":{"value":"waiting_for_approval","display_value":"Waiting for Approval"}},
+ {"sys_id":{"value":"b0000000000000000000000000000002","display_value":"b0000000000000000000000000000002"},"number":{"value":"RITM0010002","display_value":"RITM0010002"},"request":{"value":"f0000000000000000000000000000001","display_value":"REQ0010001"},"cat_item":{"value":"e0000000000000000000000000000002","display_value":"Docking Station"},"state":{"value":"1","display_value":"Open"},"stage":{"value":"request_approved","display_value":"Request Approved"}}
+]}
