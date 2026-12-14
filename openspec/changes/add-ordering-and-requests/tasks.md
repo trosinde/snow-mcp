@@ -20,7 +20,7 @@
 ## 4. Docs and checks
 
 - [x] 4.1 `docs/development.md` tool table and ordering notes; `docs/planning.md` decisions and final-test list (order with Allowed and with Ask, request status, people lookup, RITM query, `sysparm_requested_for`) – verify: owner reads them at the final manual test
-- [ ] 4.2 Full run – verify: `dotnet test --solution SnowMcp.slnx`, `openspec validate --all --strict`, CI green on Windows and Linux, `git diff main -- Directory.Packages.props` empty
+- [x] 4.2 Full run – verify: `dotnet test --solution SnowMcp.slnx`, `openspec validate --all --strict`, CI green on Windows and Linux, `git diff main -- Directory.Packages.props` empty
 
 ## Workflow follow-up
 
