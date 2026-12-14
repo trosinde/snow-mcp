@@ -13,6 +13,11 @@ internal sealed class FakeEdgeHost : IEdgeHost
 
     public int Stops { get; private set; }
 
+    public int Forgets { get; private set; }
+
+    /// <summary>Thrown by the next <see cref="ForgetAsync"/>, as a locked profile folder would.</summary>
+    public Exception? ForgetFailure { get; set; }
+
     public EdgeState State { get; private set; } = EdgeState.Idle;
 
     public Task<IInstancePage> EnsureStartedAsync(Uri portalUrl, SessionTiming timing, CancellationToken cancellationToken)
@@ -31,6 +36,13 @@ internal sealed class FakeEdgeHost : IEdgeHost
         Stops++;
         State = EdgeState.Idle;
         return Task.CompletedTask;
+    }
+
+    public Task ForgetAsync()
+    {
+        Forgets++;
+        State = EdgeState.Idle;
+        return ForgetFailure is { } e ? Task.FromException(e) : Task.CompletedTask;
     }
 
     internal sealed class FakePage : IInstancePage

@@ -42,7 +42,7 @@ internal static class SessionService
         // Leftovers of a killed or crashed earlier run (spec "Orphaned Edge is removed on start").
         OrphanCleaner.KillEdgeUsing(paths.EdgeProfileDirectory);
 
-        await using var edge = new EdgeHost(paths.EdgeProfileDirectory, EdgeLocator.System, time);
+        await using var edge = new EdgeHost(paths.EdgeProfileDirectory, EdgeLocator.System, time, paths.DataDirectory);
         using var stop = new CancellationTokenSource();
         using var timers = new LifecycleTimers(time, () => Settings().Timing,
             idle: () => _ = edge.StopAsync(),

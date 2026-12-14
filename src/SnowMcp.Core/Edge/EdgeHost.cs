@@ -10,8 +10,9 @@ namespace SnowMcp.Core.Edge;
 /// off-screen, with its own profile folder; shown only for a sign-in confirmation. Calls run as <c>fetch</c> in the
 /// instance page; the token is read inside the page and never returned.
 /// </summary>
+/// <param name="dataDirectory">Data folder that holds <paramref name="profileDirectory"/>; checked before a forget deletes it.</param>
 [SupportedOSPlatform("windows")]
-public sealed class EdgeHost(string profileDirectory, EdgeLocator locator, TimeProvider time) : IEdgeHost, IInstancePage, IAsyncDisposable
+public sealed class EdgeHost(string profileDirectory, EdgeLocator locator, TimeProvider time, string? dataDirectory = null) : IEdgeHost, IInstancePage, IAsyncDisposable
 {
     private const string ReloadMarker = "__snowMcpReload";
     private static readonly TimeSpan Poll = TimeSpan.FromMilliseconds(500);
@@ -79,6 +80,31 @@ public sealed class EdgeHost(string profileDirectory, EdgeLocator locator, TimeP
         try
         {
             await StopCoreAsync().ConfigureAwait(false);
+        }
+        finally
+        {
+            _gate.Release();
+        }
+    }
+
+    /// <summary>
+    /// Forget request (design D5 of add-connection-page): under the same gate as a start, so a call waits until the
+    /// folder is gone and then starts a new Edge with an empty profile.
+    /// </summary>
+    public async Task ForgetAsync()
+    {
+        await _gate.WaitAsync().ConfigureAwait(false);
+        try
+        {
+            await StopCoreAsync().ConfigureAwait(false);
+            var data = dataDirectory ?? Path.GetDirectoryName(Path.GetFullPath(profileDirectory)) ?? "";
+            if (!EdgeProfileGuard.IsServiceProfile(profileDirectory, data))
+            {
+                throw new SessionException(SessionErrors.ForgetFailed("the folder is not the Edge profile of Snow MCP"));
+            }
+
+            OrphanCleaner.KillEdgeUsing(profileDirectory);
+            await EdgeProfileGuard.DeleteAsync(profileDirectory, time).ConfigureAwait(false);
         }
         finally
         {

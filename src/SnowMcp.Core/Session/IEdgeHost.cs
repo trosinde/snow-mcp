@@ -27,6 +27,13 @@ public interface IEdgeHost
 
     /// <summary>Closes Edge; no Edge process of the service is left afterwards.</summary>
     Task StopAsync();
+
+    /// <summary>
+    /// Closes Edge and deletes its profile folder; no call starts Edge before this is done.
+    /// Throws <see cref="IOException"/>, <see cref="UnauthorizedAccessException"/> or <see cref="SessionException"/>
+    /// when the folder cannot be removed.
+    /// </summary>
+    Task ForgetAsync();
 }
 
 public interface IInstancePage
