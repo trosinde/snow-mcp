@@ -8,8 +8,8 @@ context: |
   - Projects: SnowMcp.Core, SnowMcp.Server, SnowMcp.Manager.Core (net10.0, testable on Linux),
     SnowMcp.Manager (net10.0-windows, WPF), tests/SnowMcp.Tests.
   - No new NuGet packages in Core/Server/Manager.Core without asking the owner.
-  - Secrets: ServiceNow session cookies and tokens never on disk outside the Windows Credential Manager,
-    never in logs, tool results, client configs, tests or commits.
+  - Secrets: ServiceNow session cookies only in the session service's Edge profile (%LOCALAPPDATA%\SnowMcpData\EdgeProfile),
+    never read by Snow MCP; never in logs, tool results, client configs, tests or commits.
     No real instance URLs, names, ticket numbers or sys_ids anywhere in the repo; use placeholders
     such as https://snow.example.local and "Max Muster". The repository is public.
   - Source of truth for scope and decisions: docs/planning.md.

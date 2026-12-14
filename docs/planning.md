@@ -101,7 +101,7 @@ Tray icon: petrol rounded square with a snowflake and a mint dot, so it differs 
 - Program folder `%LOCALAPPDATA%\SnowMcp\`, data folder `%LOCALAPPDATA%\SnowMcpData\` (log, cache), settings in `%APPDATA%\SnowMcp\`, as decided for Outlook MCP (decision 0020 there).
 - Log page with every tool call, its rule and the result (Allowed, asked, denied, timed out).
 - Self-signed code signing, repo hardening, CI checks, manual in the release output, README from the user's view, "Getting started" deck in the family look.
-- Session (cookies, token): Windows Credential Manager only (stdio variant) or in memory of the service (pipe variant).
+- Session (cookies, token): cookies only in the Edge profile of the session service (`%LOCALAPPDATA%\SnowMcpData\EdgeProfile`), the token only inside Edge; "Sign out & forget session" on the Connection page deletes the profile (decided 2026-12-14).
 
 ### Security
 - Session values are treated like a password: never in log, cache, settings, tool answers or error messages.
