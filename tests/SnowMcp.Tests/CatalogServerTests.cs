@@ -136,39 +136,6 @@ public sealed class CatalogCacheTests : IDisposable
     }
 }
 
-public sealed class ToolLogTests : IDisposable
-{
-    private readonly string _dir = Path.Combine(Path.GetTempPath(), "snowmcp-log-" + Guid.NewGuid().ToString("N"));
-
-    [Fact]
-    public async Task Search_line_has_tool_and_count_not_the_term()
-    {
-        var log = new FileToolLog(_dir, new ManualTimeProvider());
-        var executor = new ToolExecutor(() => Fixtures.Settings(), Fixtures.Api(), new ListCache(), log);
-        await executor.ExecuteAsync("snow_search_items", Args.Of(new { query = "laptop" }), TestContext.Current.CancellationToken);
-        var text = File.ReadAllText(Path.Combine(_dir, "server-20261213.log"));
-        Assert.Contains("snow_search_items ok results=2", text, StringComparison.Ordinal);
-        Assert.DoesNotContain("laptop", text, StringComparison.OrdinalIgnoreCase);
-    }
-
-    [Fact]
-    public void Error_line_keeps_one_line()
-    {
-        var log = new FileToolLog(_dir, new ManualTimeProvider());
-        log.Write("snow_get_item", "bad \"x\"\nsecond", 0, TimeSpan.FromMilliseconds(5), Fixtures.Laptop);
-        var line = Assert.Single(File.ReadAllLines(Path.Combine(_dir, "server-20261213.log")));
-        Assert.EndsWith($"snow_get_item error \"bad 'x' second\" results=0 sys_id={Fixtures.Laptop} ms=5", line);
-    }
-
-    public void Dispose()
-    {
-        if (Directory.Exists(_dir))
-        {
-            Directory.Delete(_dir, true);
-        }
-    }
-}
-
 public class SessionSnowApiTests
 {
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
@@ -268,7 +235,7 @@ public class McpSetupTests
         var log = new ListToolLog();
         var executor = new ToolExecutor(() => Fixtures.Settings(), Fixtures.Api(), new ListCache(), log);
         await executor.ExecuteAsync("snow_search_items", Args.Of(new { query = "laptop" }), "Claude Code", TestContext.Current.CancellationToken);
-        Assert.Equal("Claude Code", Assert.Single(log.Clients));
+        Assert.Equal("Claude Code", Assert.Single(log.Records).Client);
     }
 
     [Fact]

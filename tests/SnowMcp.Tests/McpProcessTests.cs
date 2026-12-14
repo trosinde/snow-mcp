@@ -110,6 +110,13 @@ public sealed class McpProcessTests : IDisposable
         _instance.Api["/api/sn_sc/servicecatalog/items"] = Fixtures.Read("items-search.json");
         _instance.Api[$"/api/sn_sc/servicecatalog/items/{Fixtures.Laptop}"] = Fixtures.Read("item-detail.json");
 
+        // Retention (spec tool-call-log): an old day file goes at start, an unknown file stays.
+        Directory.CreateDirectory(_profile.LogDirectory);
+        var old = Path.Combine(_profile.LogDirectory, $"calls-{DateTime.Now.AddDays(-40):yyyyMMdd}.jsonl");
+        var notes = Path.Combine(_profile.LogDirectory, "notes.txt");
+        File.WriteAllText(old, "");
+        File.WriteAllText(notes, "");
+
         var start = _profile.Command(exe, "--stdio");
         start.RedirectStandardInput = true;
         _server = Process.Start(start)!;
@@ -156,6 +163,13 @@ public sealed class McpProcessTests : IDisposable
             Assert.DoesNotContain(_instance.Token, text, StringComparison.Ordinal);
             Assert.DoesNotContain(_instance.Cookie, text, StringComparison.Ordinal);
         }
+
+        Assert.False(File.Exists(old), "Old log file not removed at start.");
+        Assert.True(File.Exists(notes));
+        var records = Directory.GetFiles(_profile.LogDirectory, "calls-*.jsonl").SelectMany(File.ReadAllLines)
+            .Select(SnowMcp.Core.Tools.ToolCallLogReader.Parse).ToList();
+        Assert.Equal(["snow_search_items", "snow_get_item"], records.Select(r => r!.Tool));
+        Assert.Equal("test", records[0]!.Client);
 
         Assert.True(WindowsTestSupport.WaitUntil(() => WindowsTestSupport.EdgeProcessesUsing(_profile.EdgeProfile) == 0, TimeSpan.FromSeconds(60)),
             "Edge still runs after the MCP server ended.");
