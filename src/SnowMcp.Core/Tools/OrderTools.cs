@@ -59,7 +59,7 @@ public static class OrderTools
         var batch = CacheBatch.Of(items: [summary]);
         call.Cache.Store(batch);
         call.Filter.Learn(batch);
-        await call.Filter.PlaceItemsAsync([summary], ct).ConfigureAwait(false);
+        await call.Filter.PlaceItemsAsync([summary], ct, always: true).ConfigureAwait(false);
         if (!call.Filter.CanSeeItem(id))
         {
             throw new SessionException(CatalogErrors.ItemNotFound(id));

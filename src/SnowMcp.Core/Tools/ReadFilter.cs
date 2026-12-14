@@ -50,10 +50,13 @@ public sealed class ReadFilter
         }
     }
 
-    /// <summary>Loads the records of categories that are not placed, only when a category Read rule exists.</summary>
-    public async Task PlaceAsync(IEnumerable<string> categoryIds, CancellationToken ct)
+    /// <summary>
+    /// Loads the records of categories that are not placed, only when a category Read rule exists or
+    /// <paramref name="always"/> is set (an order needs the place for its Order rule).
+    /// </summary>
+    public async Task PlaceAsync(IEnumerable<string> categoryIds, CancellationToken ct, bool always = false)
     {
-        if (!Resolver.Settings.AnyCategoryReadBlocked)
+        if (!always && !Resolver.Settings.AnyCategoryReadBlocked)
         {
             return;
         }
@@ -95,8 +98,8 @@ public sealed class ReadFilter
         }
     }
 
-    public Task PlaceItemsAsync(IEnumerable<ItemSummary> items, CancellationToken ct) =>
-        PlaceAsync(items.SelectMany(i => Tree.CategoriesOf(i.SysId)), ct);
+    public Task PlaceItemsAsync(IEnumerable<ItemSummary> items, CancellationToken ct, bool always = false) =>
+        PlaceAsync(items.SelectMany(i => Tree.CategoriesOf(i.SysId)), ct, always);
 
     public bool CanSeeCatalog(string catalogId) => Resolver.Catalog(catalogId).Read != Access.Blocked;
 

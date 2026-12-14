@@ -46,6 +46,8 @@ internal sealed class FakeSnowApi : ISnowApi
     public FakeSnowApi On(string prefix, string bodyOrFixture, int status = 200)
     {
         var body = bodyOrFixture.EndsWith(".json", StringComparison.Ordinal) ? Fixtures.Read(bodyOrFixture) : bodyOrFixture;
+        // A later route for the same prefix replaces the earlier one.
+        _routes.RemoveAll(r => r.Prefix == prefix);
         _routes.Add((prefix, status, body));
         return this;
     }
