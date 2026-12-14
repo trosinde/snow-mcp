@@ -37,7 +37,7 @@
 ## 7. Docs and checks
 
 - [x] 7.1 `docs/development.md` (rules file, resolution, approval pipe, `approval-demo`, Manager start), `CLAUDE.md` layout – verify: owner reads it at the final manual test
-- [ ] 7.2 Full run – verify: `dotnet test --solution SnowMcp.slnx`, `openspec validate --all --strict`, CI green on Windows and Linux, no new package (`git diff main -- Directory.Packages.props` empty)
+- [x] 7.2 Full run – verify: `dotnet test --solution SnowMcp.slnx`, `openspec validate --all --strict`, CI green on Windows and Linux, no new package (`git diff main -- Directory.Packages.props` empty)
 
 ## Workflow follow-up
 
