@@ -12,6 +12,8 @@ public sealed class MainViewModel : ObservableObject
 {
     public const string CatalogKey = "catalog";
 
+    public const string LogKey = "log";
+
     private readonly IReadOnlyList<PageEntry> _pages;
     private NavItem _current;
     private bool _visible;
@@ -42,6 +44,9 @@ public sealed class MainViewModel : ObservableObject
 
     /// <summary>Navigation entry of the catalog page.</summary>
     public static PageEntry CatalogPage(CatalogPageViewModel catalog) => new(new NavItem(CatalogKey, "Catalog & permissions", "shield"), catalog);
+
+    /// <summary>Navigation entry of the page "Log" (spec log-page), after "Catalog &amp; permissions".</summary>
+    public static PageEntry LogPage(LogPageViewModel log) => new(new NavItem(LogKey, LogPageViewModel.PageTitle, "list"), log);
 
     public NavItem Current
     {
