@@ -1,15 +1,13 @@
 using System.Diagnostics;
-using SnowMcp.Core.Session;
+namespace SnowMcp.Core.Session;
 
-namespace SnowMcp.Server;
-
-internal interface IPipeConnector
+public interface IPipeConnector
 {
     /// <returns>The connected stream, or null when no service listens.</returns>
     Task<Stream?> TryConnectAsync(TimeSpan timeout, CancellationToken cancellationToken);
 }
 
-internal interface IServiceStarter
+public interface IServiceStarter
 {
     void Start();
 }
@@ -18,7 +16,7 @@ internal interface IServiceStarter
 /// Connection of <c>snow-mcp.exe</c> to the session service (spec "Clients start the service"): connects, starts the
 /// service when none listens, and proves it answers a ping within 15 s.
 /// </summary>
-internal sealed class SessionClient : IAsyncDisposable
+public sealed class SessionClient : IAsyncDisposable
 {
     public static readonly TimeSpan StartTimeout = TimeSpan.FromSeconds(15);
 
@@ -119,16 +117,19 @@ internal sealed class SessionClient : IAsyncDisposable
 /// Starts <c>snow-mcp.exe service</c> detached. Shell execute on purpose: the service must not inherit the stdio
 /// handles of the MCP client, otherwise the client never sees the end of the stream (as in the intranet scraper).
 /// </summary>
-internal sealed class ServiceStarter : IServiceStarter
+public sealed class ServiceStarter(string? serverExe = null) : IServiceStarter
 {
+    /// <summary><c>snow-mcp.exe</c> next to the Manager.</summary>
+    public static ServiceStarter NextToApp() => new(Path.Combine(AppContext.BaseDirectory, ProductInfo.ServerExe));
+
     public void Start()
     {
-        var exe = Environment.ProcessPath ?? throw new InvalidOperationException("Own executable not found.");
+        var exe = serverExe ?? Environment.ProcessPath ?? throw new InvalidOperationException("Own executable not found.");
         var args = "service";
         if (Path.GetFileNameWithoutExtension(exe).Equals("dotnet", StringComparison.OrdinalIgnoreCase))
         {
             // Started as "dotnet snow-mcp.dll" (tests): start the service the same way.
-            args = $"\"{typeof(ServiceStarter).Assembly.Location}\" service";
+            args = $"\"{Path.Combine(AppContext.BaseDirectory, "snow-mcp.dll")}\" service";
         }
 
         var start = new ProcessStartInfo(exe, args)

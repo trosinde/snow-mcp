@@ -19,13 +19,13 @@ internal static class McpSetup
         {
             ListToolsHandler = (_, _) => ValueTask.FromResult(new ListToolsResult
             {
-                Tools = ToolExecutor.Tools.Select(ToProtocol).ToList(),
+                Tools = executor.VisibleTools().Select(ToProtocol).ToList(),
             }),
             CallToolHandler = async (request, ct) =>
             {
                 var p = request.Params ?? throw new ArgumentException("Parameters missing.");
                 var args = p.Arguments?.ToDictionary(kv => kv.Key, kv => kv.Value);
-                var result = await executor.ExecuteAsync(p.Name, args, ct).ConfigureAwait(false);
+                var result = await executor.ExecuteAsync(p.Name, args, request.Server.ClientInfo?.Name, ct).ConfigureAwait(false);
                 return new CallToolResult
                 {
                     Content = [new TextContentBlock { Text = result.Text }],

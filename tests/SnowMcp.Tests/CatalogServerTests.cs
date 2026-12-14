@@ -213,6 +213,15 @@ public class SessionSnowApiTests
 public class McpSetupTests
 {
     [Fact]
+    public async Task Client_name_reaches_the_log()
+    {
+        var log = new ListToolLog();
+        var executor = new ToolExecutor(() => Fixtures.Settings(), Fixtures.Api(), new ListCache(), log);
+        await executor.ExecuteAsync("snow_search_items", Args.Of(new { query = "laptop" }), "Claude Code", TestContext.Current.CancellationToken);
+        Assert.Equal("Claude Code", Assert.Single(log.Clients));
+    }
+
+    [Fact]
     public void Server_name_and_three_read_only_tools()
     {
         var options = McpSetup.CreateOptions(new ToolExecutor(() => Fixtures.Settings(), Fixtures.Api(), new ListCache(), new ListToolLog()));

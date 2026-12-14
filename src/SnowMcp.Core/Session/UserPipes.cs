@@ -2,20 +2,28 @@ using System.IO.Pipes;
 using System.Runtime.Versioning;
 using System.Security.AccessControl;
 using System.Security.Principal;
-using SnowMcp.Core;
-using SnowMcp.Core.Session;
 
-namespace SnowMcp.Server;
+namespace SnowMcp.Core.Session;
 
-/// <summary>Names and pipe creation of the per-user session service (design D3).</summary>
+/// <summary>Per-user pipes and mutexes of the session service and the Manager, and server pipe creation.</summary>
 [SupportedOSPlatform("windows")]
-internal static class SessionPipe
+public static class UserPipes
 {
     public static string Sid => WindowsIdentity.GetCurrent().User!.Value;
 
-    public static string PipeName(AppPaths paths) => $"SnowMcp.Session.{Sid}{paths.InstanceSuffix}";
+    public static string SessionPipe(AppPaths paths) => $"SnowMcp.Session.{Sid}{Suffix(paths)}";
 
-    public static string MutexName(AppPaths paths) => $@"Local\SnowMcp.Session.{Sid}{paths.InstanceSuffix}";
+    public static string SessionMutex(AppPaths paths) => $@"Local\SnowMcp.Session.{Sid}{Suffix(paths)}";
+
+    public static string ManagerPipe(AppPaths paths) => $"SnowMcp.Manager.{Sid}{Suffix(paths)}";
+
+    public static string ManagerMutex(AppPaths paths) => $@"Local\SnowMcp.Manager.{Sid}{Suffix(paths)}";
+
+    private static string Suffix(AppPaths paths)
+    {
+        ArgumentNullException.ThrowIfNull(paths);
+        return paths.InstanceSuffix;
+    }
 
     /// <summary>
     /// Server end: local only, own user only, through the ACL (the own SID allowed, network logons denied).
@@ -34,7 +42,7 @@ internal static class SessionPipe
 
 /// <summary>Client end of the pipe.</summary>
 [SupportedOSPlatform("windows")]
-internal sealed class NamedPipeConnector(string name) : IPipeConnector
+public sealed class NamedPipeConnector(string name) : IPipeConnector
 {
     public async Task<Stream?> TryConnectAsync(TimeSpan timeout, CancellationToken cancellationToken)
     {
@@ -52,7 +60,7 @@ internal sealed class NamedPipeConnector(string name) : IPipeConnector
         catch (UnauthorizedAccessException ex)
         {
             await pipe.DisposeAsync().ConfigureAwait(false);
-            throw new SessionException("The session pipe belongs to another user; connection refused.", ex);
+            throw new SessionException("The pipe belongs to another user; connection refused.", ex);
         }
     }
 }

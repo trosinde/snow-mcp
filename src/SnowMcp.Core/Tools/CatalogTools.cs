@@ -55,10 +55,14 @@ public static class CatalogTools
         var offset = a.Number("offset", 0, 0, int.MaxValue, ToolArgs.OffsetRange);
 
         var page = await call.Catalog.ItemsAsync(query, catalog, category, limit, offset, call.CancellationToken).ConfigureAwait(false);
-        call.Cache.Store(CacheBatch.Of(items: page.Items));
-        var json = new JsonObject { ["items"] = Items(page.Items, call.Settings) };
+        var batch = CacheBatch.Of(items: page.Items);
+        call.Cache.Store(batch);
+        call.Filter.Learn(batch);
+        await call.Filter.PlaceItemsAsync(page.Items, call.CancellationToken).ConfigureAwait(false);
+        var visible = page.Items.Where(i => call.Filter.CanSeeItem(i.SysId)).ToList();
+        var json = new JsonObject { ["items"] = Items(visible, call.Settings) };
         Paging(json, page);
-        return new ToolOutput(json, page.Items.Count);
+        return new ToolOutput(json, visible.Count);
     }
 
     private static async Task<ToolOutput> ListAsync(ToolInvocation call)
@@ -72,32 +76,60 @@ public static class CatalogTools
         if (category is not null)
         {
             var info = await call.Catalog.CategoryAsync(category, ct).ConfigureAwait(false);
+            call.Filter.Learn(CacheBatch.Of(categories: [info]));
+            await call.Filter.PlaceAsync([category], ct).ConfigureAwait(false);
+            if (!call.Filter.CanSeeCategory(category, catalog))
+            {
+                throw new SessionException(ReadFilter.CategoryNotVisible(category));
+            }
+
             var page = await call.Catalog.ItemsAsync(null, catalog, category, CategoryPage, offset, ct).ConfigureAwait(false);
-            call.Cache.Store(CacheBatch.Of(categories: [info], items: page.Items));
+            // Every item of the page sits in this category, whatever its own category field says.
+            var items = page.Items
+                .Select(i => i.Categories.Any(c => c.SysId == category) ? i : i with { Categories = [.. i.Categories, new Ref(category, info.Title)] })
+                .ToList();
+            var batch = CacheBatch.Of(categories: [info], items: items);
+            call.Cache.Store(batch);
+            call.Filter.Learn(batch);
+            await call.Filter.PlaceItemsAsync(items, ct).ConfigureAwait(false);
+            var subs = info.Subcategories.Where(s => call.Filter.CanSeeCategory(s.SysId, catalog)).ToList();
+            var visible = items.Where(i => call.Filter.CanSeeItem(i.SysId)).ToList();
             var json = new JsonObject
             {
                 ["category"] = Category(info, call.Settings),
-                ["subcategories"] = new JsonArray(info.Subcategories.Select(s => (JsonNode)Ref(s, call.Settings)).ToArray()),
-                ["items"] = Items(page.Items, call.Settings),
+                ["subcategories"] = new JsonArray(subs.Select(s => (JsonNode)Ref(s, call.Settings)).ToArray()),
+                ["items"] = Items(visible, call.Settings),
             };
             Paging(json, page);
-            return new ToolOutput(json, info.Subcategories.Count + page.Items.Count);
+            return new ToolOutput(json, subs.Count + visible.Count);
         }
 
         if (catalog is not null)
         {
+            if (!call.Filter.CanSeeCatalog(catalog))
+            {
+                throw new SessionException(ReadFilter.CatalogNotVisible(catalog));
+            }
+
             var tops = await call.Catalog.TopCategoriesAsync(catalog, ct).ConfigureAwait(false);
-            call.Cache.Store(CacheBatch.Of(categories: tops));
-            return new ToolOutput(new JsonObject { ["catalog"] = catalog, ["categories"] = Categories(tops, call.Settings) }, tops.Count);
+            var batch = CacheBatch.Of(categories: tops);
+            call.Cache.Store(batch);
+            call.Filter.Learn(batch);
+            var visible = tops.Where(c => call.Filter.CanSeeCategory(c.SysId, catalog)).ToList();
+            return new ToolOutput(new JsonObject { ["catalog"] = catalog, ["categories"] = Categories(visible, call.Settings) }, visible.Count);
         }
 
-        var catalogs = await call.Catalog.CatalogsAsync(ct).ConfigureAwait(false);
+        var all = await call.Catalog.CatalogsAsync(ct).ConfigureAwait(false);
+        call.Filter.Learn(CacheBatch.Of(catalogs: all));
+        var catalogs = all.Where(c => call.Filter.CanSeeCatalog(c.SysId)).ToList();
         var list = new JsonArray();
-        var all = new List<CategoryInfo>();
+        var allTops = new List<CategoryInfo>();
         foreach (var c in catalogs)
         {
-            var tops = await call.Catalog.TopCategoriesAsync(c.SysId, ct).ConfigureAwait(false);
-            all.AddRange(tops);
+            var loaded = await call.Catalog.TopCategoriesAsync(c.SysId, ct).ConfigureAwait(false);
+            allTops.AddRange(loaded);
+            call.Filter.Learn(CacheBatch.Of(categories: loaded));
+            var tops = loaded.Where(t => call.Filter.CanSeeCategory(t.SysId, c.SysId)).ToList();
             list.Add(new JsonObject
             {
                 ["sys_id"] = c.SysId,
@@ -107,7 +139,7 @@ public static class CatalogTools
             });
         }
 
-        call.Cache.Store(CacheBatch.Of(catalogs: catalogs, categories: all));
+        call.Cache.Store(CacheBatch.Of(catalogs: all, categories: allTops));
         return new ToolOutput(new JsonObject { ["catalogs"] = list }, catalogs.Count);
     }
 
@@ -116,7 +148,16 @@ public static class CatalogTools
         var id = call.Args.SysId("sys_id");
         call.LogSysId = id;
         var item = await call.Catalog.ItemAsync(id, call.CancellationToken).ConfigureAwait(false);
-        call.Cache.Store(CacheBatch.Of(items: [new ItemSummary(item.SysId, item.Name, item.ShortDescription, item.Catalogs, item.Categories, item.Price)]));
+        var summary = new ItemSummary(item.SysId, item.Name, item.ShortDescription, item.Catalogs, item.Categories, item.Price);
+        var batch = CacheBatch.Of(items: [summary]);
+        call.Cache.Store(batch);
+        call.Filter.Learn(batch);
+        await call.Filter.PlaceItemsAsync([summary], call.CancellationToken).ConfigureAwait(false);
+        if (!call.Filter.CanSeeItem(item.SysId))
+        {
+            // Same text as a missing item: a blocked item must not be told apart.
+            throw new SessionException(CatalogErrors.ItemNotFound(id));
+        }
 
         var (text, truncated) = HtmlText.ToPlain(item.DescriptionHtml);
         var json = new JsonObject

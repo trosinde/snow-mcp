@@ -3,6 +3,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using ModelContextProtocol.Server;
 using SnowMcp.Core;
 using SnowMcp.Core.Catalog;
+using SnowMcp.Core.Permissions;
 using SnowMcp.Core.Session;
 using SnowMcp.Core.Tools;
 
@@ -16,8 +17,9 @@ internal static class StdioServer
     {
         var log = new FileToolLog(paths.LogDirectory, TimeProvider.System);
         var cache = CatalogCache.For(paths, TimeProvider.System, message => Console.Error.WriteLine(message));
-        await using var api = new SessionSnowApi(new NamedPipeConnector(SessionPipe.PipeName(paths)), new ServiceStarter(), TimeProvider.System);
-        var executor = new ToolExecutor(() => SnowSettings.Load(paths.SettingsFile), api, cache, log);
+        await using var api = new SessionSnowApi(new NamedPipeConnector(UserPipes.SessionPipe(paths)), new ServiceStarter(), TimeProvider.System);
+        var permissions = PermissionStore.For(paths);
+        var executor = new ToolExecutor(() => SnowSettings.Load(paths.SettingsFile), api, cache, log, permissions.Load);
 
         if (SnowSettings.Load(paths.SettingsFile).Instance is null)
         {

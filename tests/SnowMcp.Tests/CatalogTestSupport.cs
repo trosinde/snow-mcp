@@ -69,7 +69,13 @@ internal sealed class ListToolLog : IToolLog
 {
     public List<(string Tool, string? Failure, int Results, string? SysId)> Lines { get; } = [];
 
-    public void Write(string tool, string? failure, int results, TimeSpan duration, string? sysId) => Lines.Add((tool, failure, results, sysId));
+    public List<string?> Clients { get; } = [];
+
+    public void Write(string tool, string? failure, int results, TimeSpan duration, string? sysId, string? client = null)
+    {
+        Lines.Add((tool, failure, results, sysId));
+        Clients.Add(client);
+    }
 }
 
 internal sealed class ListCache : ICatalogCacheWriter
@@ -77,6 +83,8 @@ internal sealed class ListCache : ICatalogCacheWriter
     public List<CacheBatch> Batches { get; } = [];
 
     public void Store(CacheBatch batch) => Batches.Add(batch);
+
+    public System.Text.Json.Nodes.JsonObject? Snapshot() => null;
 }
 
 internal static class Args

@@ -29,7 +29,7 @@ internal static class SessionService
 
     private static async Task<int> RunCoreAsync(AppPaths paths)
     {
-        using var mutex = new Mutex(true, SessionPipe.MutexName(paths), out var createdNew);
+        using var mutex = new Mutex(true, UserPipes.SessionMutex(paths), out var createdNew);
         if (!createdNew)
         {
             return 0; // one service per user
@@ -50,11 +50,11 @@ internal static class SessionService
         var handler = new SessionHandler(edge, Settings, timers, log);
         log.Write("service started", null, null, null, TimeSpan.Zero);
 
-        var name = SessionPipe.PipeName(paths);
+        var name = UserPipes.SessionPipe(paths);
         var sessions = new List<Task>();
         while (!stop.IsCancellationRequested)
         {
-            var pipe = SessionPipe.CreateServer(name);
+            var pipe = UserPipes.CreateServer(name);
             try
             {
                 await pipe.WaitForConnectionAsync(stop.Token).ConfigureAwait(false);

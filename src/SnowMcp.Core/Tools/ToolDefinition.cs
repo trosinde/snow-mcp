@@ -34,6 +34,11 @@ public sealed class ToolInvocation
 
     public required ICatalogCacheWriter Cache { get; init; }
 
+    public required ReadFilter Filter { get; init; }
+
+    /// <summary>Name of the MCP client (clientInfo.name), for approval titles and the log.</summary>
+    public string? Client { get; init; }
+
     public CancellationToken CancellationToken { get; init; }
 
     /// <summary>Set by the handler: <c>sys_id</c> for the log line.</summary>

@@ -1,4 +1,5 @@
 using SnowMcp.Core;
+using SnowMcp.Core.Session;
 using SnowMcp.Server;
 
 // stdout will belong to the MCP transport, so diagnostics go to stderr only.
@@ -27,7 +28,7 @@ if (OperatingSystem.IsWindows())
         case "--stdio":
             return await StdioServer.RunAsync(paths);
         case "check":
-            return await CheckCommand.RunAsync(paths, new NamedPipeConnector(SessionPipe.PipeName(paths)), new ServiceStarter(), Console.Error, CancellationToken.None);
+            return await CheckCommand.RunAsync(paths, new NamedPipeConnector(UserPipes.SessionPipe(paths)), new ServiceStarter(), Console.Error, CancellationToken.None);
     }
 }
 

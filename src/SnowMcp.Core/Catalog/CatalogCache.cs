@@ -16,6 +16,9 @@ public interface ICatalogCacheWriter
 {
     /// <summary>Merges the batch into the cache. Never throws for I/O or a damaged file.</summary>
     void Store(CacheBatch batch);
+
+    /// <summary>The cache as stored, or null; used to place items for the permission check.</summary>
+    JsonObject? Snapshot();
 }
 
 /// <summary>
@@ -91,6 +94,18 @@ public sealed class CatalogCache(string file, TimeProvider time, Action<string>?
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or WaitHandleCannotBeOpenedException or InvalidOperationException or FormatException)
         {
             onError?.Invoke($"Catalog cache not written: {ex.Message}");
+        }
+    }
+
+    public JsonObject? Snapshot()
+    {
+        try
+        {
+            return Load();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return null;
         }
     }
 
