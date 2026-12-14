@@ -3,8 +3,8 @@
 ## 1. Session service: forget request
 
 - [x] 1.1 `SessionOps.ForgetSession`, `SessionErrors.ForgetFailed`, `IEdgeHost.ForgetAsync`, `SessionHandler` case with `timers.EdgeStopped()` and log line `forgetSession` (D5); `FakeEdgeHost` records it – verify: `ProtocolTests.Forget_request_is_answered`, `ProtocolTests.Forget_failure_names_the_cause` (fake throws `IOException`; answer starts with `Edge session could not be removed: `)
-- [ ] 1.2 `EdgeHost.ForgetAsync` under `_gate`: stop, orphan cleanup, delete with 5 tries, path guard, reparse point removed as link only (D5) – verify: Windows tests `ServiceProcessTests.Forget_removes_profile_and_leaves_no_Edge` (no `msedge.exe` with the folder, folder gone, status `Idle`, next call creates the folder again) and `ServiceProcessTests.Call_during_forget_waits`; Linux test `EdgeProfileGuardTests.Refuses_other_folders`
-- [ ] 1.3 `SessionPaths.CurrentUser` shared by `CheckCommand` and the Manager (D7) – verify: `ServiceProcessTests.Check_starts_the_service_and_reports_the_connection` still green
+- [x] 1.2 `EdgeHost.ForgetAsync` under `_gate`: stop, orphan cleanup, delete with 5 tries, path guard, reparse point removed as link only (D5) – verify: Windows tests `ServiceProcessTests.Forget_removes_profile_and_leaves_no_Edge` (no `msedge.exe` with the folder, folder gone, status `Idle`, next call creates the folder again) and `ServiceProcessTests.Call_during_forget_waits`; Linux test `EdgeProfileGuardTests.Refuses_other_folders`
+- [x] 1.3 `SessionPaths.CurrentUser` shared by `CheckCommand` and the Manager (D7) – verify: `ServiceProcessTests.Check_starts_the_service_and_reports_the_connection` still green
 
 ## 2. Core helpers
 
@@ -31,7 +31,7 @@
 ## 5. Docs and checks
 
 - [ ] 5.1 `docs/development.md` (Manager section: Connection page, forget request, what "Sign out & forget session" removes and what not), `docs/planning.md` (status of this change, final manual test: connect from the page, `Sign in again`, `Sign out & forget session` with MFA note, name shown, comments in `settings.json` kept), `CLAUDE.md` layout line of `SnowMcp.Manager` – verify: owner reads them at the final manual test
-- [ ] 5.2 Full run – verify: `dotnet test --solution SnowMcp.slnx`, `openspec validate --all --strict`, CI green on Windows and Linux, `git diff main -- Directory.Packages.props` empty
+- [x] 5.2 Full run – verify: `dotnet test --solution SnowMcp.slnx`, `openspec validate --all --strict`, CI green on Windows and Linux, `git diff main -- Directory.Packages.props` empty
 
 ## Workflow follow-up
 
