@@ -188,14 +188,14 @@ public sealed class Fixture : IDisposable
         Snow.On(SessionPaths.CurrentUser, """{"result":{"user_name":"max.muster","user_display_name":"Max Muster"}}""");
     }
 
-    /// <summary>Technical Catalog hidden, Software with approval, Snagit ordered directly, Visual Studio Enterprise hidden.</summary>
+    /// <summary>Technical Catalog hidden, Software with approval, Snagit ordered directly, Adobe Acrobat Pro hidden.</summary>
     private void SeedRules()
     {
         var rules = new PermissionSettings();
         rules.Set(Level.Catalog, TechnicalCatalog, new LevelRule(Access.Blocked, null));
         rules.Set(Level.Category, Software, new LevelRule(null, Access.Ask));
         rules.Set(Level.Item, Snagit, new LevelRule(null, Access.Allowed));
-        rules.Set(Level.Item, VisualStudio, new LevelRule(Access.Blocked, null));
+        rules.Set(Level.Item, Acrobat, new LevelRule(Access.Blocked, null));
         PermissionStore.For(Paths).Save(rules);
     }
 
@@ -211,10 +211,10 @@ public sealed class Fixture : IDisposable
             new() { Time = now.AddMinutes(-3), Tool = "snow_get_item", Client = "Claude Code", Result = ToolResult.Ok, Results = 1, Ms = 640, SysId = Visio },
             new() { Time = now.AddMinutes(-4), Tool = "snow_search_items", Client = "Claude Code", Result = ToolResult.Ok, Results = 2, Ms = 910 },
             new() { Time = now.AddMinutes(-11), Tool = "snow_list_my_approvals", Client = "GitHub Copilot", Result = ToolResult.Ok, Results = 3, Ms = 1730 },
-            new() { Time = now.AddMinutes(-18), Tool = "snow_order_item", Client = "OpenCode", Result = ToolResult.Denied, Results = 0, Ms = 12400, SysId = Acrobat, Rule = Ask, Asked = true, Error = "Denied by the user." },
+            new() { Time = now.AddMinutes(-18), Tool = "snow_order_item", Client = "OpenCode", Result = ToolResult.Denied, Results = 0, Ms = 12400, SysId = Project, Rule = Ask, Asked = true, Error = "Denied by the user." },
             new() { Time = now.AddMinutes(-26), Tool = "snow_order_item", Client = "Claude Code", Result = ToolResult.Blocked, Results = 0, Ms = 310, SysId = Laptop, Rule = "Blocked, default", Error = "Ordering Standard Laptop is blocked in Snow MCP Manager (Blocked, default)." },
             new() { Time = now.AddMinutes(-34), Tool = "snow_find_user", Client = "Claude Code", Result = ToolResult.Ok, Results = 2, Ms = 450 },
-            new() { Time = now.AddMinutes(-47), Tool = "snow_order_item", Client = "Claude Code", Result = ToolResult.TimedOut, Results = 0, Ms = 120050, SysId = Project, Rule = Ask, Asked = true, Error = "No answer – denied after 2 minutes." },
+            new() { Time = now.AddMinutes(-47), Tool = "snow_order_item", Client = "Claude Code", Result = ToolResult.TimedOut, Results = 0, Ms = 120050, SysId = Visio, Rule = Ask, Asked = true, Error = "No answer – denied after 2 minutes." },
             new() { Time = now.AddMinutes(-63), Tool = "snow_list_my_requests", Client = "OpenCode", Result = ToolResult.Ok, Results = 4, Ms = 1120 },
             new() { Time = now.AddMinutes(-75), Tool = "snow_list_categories", Client = "GitHub Copilot", Result = ToolResult.Ok, Results = 5, Ms = 690 },
             new() { Time = now.AddMinutes(-92), Tool = "snow_search_items", Client = "Claude Code", Result = ToolResult.Error, Results = 0, Ms = 120000, Error = $"Sign-in to {Host} did not finish within 2 minutes." },

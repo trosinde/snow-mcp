@@ -40,8 +40,8 @@
                                 <ColumnDefinition Width="110" />
                                 <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
-                            <TextBlock Text="{Binding Item1}" Style="{StaticResource Muted}" />
-                            <TextBlock Grid.Column="1" Text="{Binding Item2}" FontSize="13" TextWrapping="Wrap" />
+                            <TextBlock Text="{Binding Label}" Style="{StaticResource Muted}" />
+                            <TextBlock Grid.Column="1" Text="{Binding Value}" FontSize="13" TextWrapping="Wrap" />
                         </Grid>
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
