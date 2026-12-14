@@ -200,12 +200,11 @@ public class ApprovalToolTests
     }
 
     [Fact]
-    public async Task Read_only_and_listed()
+    public void Read_only_and_listed()
     {
         Assert.True(ToolExecutor.Find(Tool)!.ReadOnly);
         Assert.Contains(Executor().VisibleTools(), t => t.Name == Tool);
         Assert.Contains(Tool, ServerInstructions.Text, StringComparison.Ordinal);
-        await Task.CompletedTask;
     }
 
     [Fact]
@@ -215,7 +214,10 @@ public class ApprovalToolTests
         await new ToolExecutor(() => Fixtures.Settings(), _api, cache, _log, () => new PermissionLoad(_rules.Clone(), false), _time)
             .ExecuteAsync(Tool, Args.Of(new { }), TestContext.Current.CancellationToken);
         var line = Assert.Single(_log.Lines);
-        Assert.Equal((Tool, (string?)null, 3, (string?)null), line);
+        Assert.Equal(Tool, line.Tool);
+        Assert.Null(line.Failure);
+        Assert.Equal(3, line.Results);
+        Assert.Null(line.SysId);
         Assert.Equal((null, null), _log.Details.Single());
         Assert.Empty(cache.Batches);
     }
