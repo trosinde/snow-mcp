@@ -71,13 +71,7 @@ public sealed class ToolCallLogReader(string directory, TimeProvider time)
                 return;
             }
 
-            foreach (var line in Encoding.UTF8.GetString(bytes, 0, end).Split('\n'))
-            {
-                if (Parse(line) is { } record)
-                {
-                    records.Add(record);
-                }
-            }
+            records.AddRange(Encoding.UTF8.GetString(bytes, 0, end).Split('\n').Select(Parse).OfType<ToolCallRecord>());
 
             _offsets[path] = offset + end + 1;
         }

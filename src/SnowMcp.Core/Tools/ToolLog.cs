@@ -98,7 +98,7 @@ public sealed class FileToolLog(string directory) : IToolLog
     {
         ArgumentNullException.ThrowIfNull(record);
         var line = Encoding.UTF8.GetBytes(JsonSerializer.Serialize(record, ToolCallRecord.Json) + "\n");
-        var path = Path.Combine(directory, ToolCallRecord.FileName(record.Time));
+        var path = Path.Join(directory, ToolCallRecord.FileName(record.Time));
         for (var attempt = 1; attempt <= Attempts; attempt++)
         {
             try

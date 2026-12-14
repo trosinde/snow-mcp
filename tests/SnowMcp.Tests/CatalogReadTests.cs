@@ -415,7 +415,9 @@ public class CatalogToolTests
     {
         await Call("snow_search_items", new { query = "laptop" });
         var line = Assert.Single(_log.Records);
-        Assert.Equal(("snow_search_items", ToolResult.Ok, (string?)null, 2, (string?)null), (line.Tool, line.Result, line.Error, line.Results, line.SysId));
+        Assert.Equal(("snow_search_items", ToolResult.Ok, 2), (line.Tool, line.Result, line.Results));
+        Assert.Null(line.Error);
+        Assert.Null(line.SysId);
         Assert.DoesNotContain("laptop", JsonSerializer.Serialize(line, ToolCallRecord.Json), StringComparison.OrdinalIgnoreCase);
     }
 }

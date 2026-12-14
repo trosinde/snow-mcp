@@ -112,8 +112,8 @@ public sealed class McpProcessTests : IDisposable
 
         // Retention (spec tool-call-log): an old day file goes at start, an unknown file stays.
         Directory.CreateDirectory(_profile.LogDirectory);
-        var old = Path.Combine(_profile.LogDirectory, $"calls-{DateTime.Now.AddDays(-40):yyyyMMdd}.jsonl");
-        var notes = Path.Combine(_profile.LogDirectory, "notes.txt");
+        var old = Path.Join(_profile.LogDirectory, $"calls-{DateTime.Now.AddDays(-40):yyyyMMdd}.jsonl");
+        var notes = Path.Join(_profile.LogDirectory, "notes.txt");
         File.WriteAllText(old, "");
         File.WriteAllText(notes, "");
 

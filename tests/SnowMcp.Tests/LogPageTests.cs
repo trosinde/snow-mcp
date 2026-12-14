@@ -215,7 +215,7 @@ public sealed class LogPageTests : IDisposable
         Log(Order(1, ToolResult.Ordered));
         Log(Order(2, ToolResult.Denied));
         Log(Order(3, ToolResult.Denied));
-        var file = Path.Combine(_dir, "export.csv");
+        var file = Path.Join(_dir, "export.csv");
         _dialogs.SavePath = file;
         var page = Page();
         page.Filter = LogPageViewModel.FilterDenied;

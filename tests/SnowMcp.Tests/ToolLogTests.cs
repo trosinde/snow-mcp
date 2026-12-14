@@ -9,10 +9,10 @@ namespace SnowMcp.Tests;
 /// <summary>Spec tool-call-log: one JSON line per call, result values, nothing private, several writers.</summary>
 public sealed class ToolLogTests : IDisposable
 {
-    private readonly string _dir = Path.Combine(Path.GetTempPath(), "snowmcp-log-" + Guid.NewGuid().ToString("N"));
+    private readonly string _dir = Path.Join(Path.GetTempPath(), "snowmcp-log-" + Guid.NewGuid().ToString("N"));
     private readonly ManualTimeProvider _time = new();
 
-    private string DayFile => Path.Combine(_dir, "calls-20261213.jsonl");
+    private string DayFile => Path.Join(_dir, "calls-20261213.jsonl");
 
     private static ToolCallRecord Record(int n = 0, string? error = null) => new()
     {
@@ -49,8 +49,8 @@ public sealed class ToolLogTests : IDisposable
         });
         var json = JsonNode.Parse(Assert.Single(File.ReadAllLines(DayFile)))!.AsObject();
         Assert.Equal("timed out", (string?)json["result"]);
-        Assert.True(json.ContainsKey("client"));
-        Assert.Null(json["client"]);
+        Assert.True(json.TryGetPropertyValue("client", out var client));
+        Assert.Null(client);
         Assert.True((bool)json["asked"]!);
         Assert.False(json.ContainsKey("request"));
         Assert.False(json.ContainsKey("request_sys_id"));
@@ -113,7 +113,7 @@ public sealed class ToolLogTests : IDisposable
         File.WriteAllText(_dir, "not a folder");
         try
         {
-            var executor = new ToolExecutor(() => Fixtures.Settings(), Fixtures.Api(), new ListCache(), new FileToolLog(Path.Combine(_dir, "logs")), time: _time);
+            var executor = new ToolExecutor(() => Fixtures.Settings(), Fixtures.Api(), new ListCache(), new FileToolLog(Path.Join(_dir, "logs")), time: _time);
             var result = await executor.ExecuteAsync("snow_search_items", Args.Of(new { query = "laptop" }), TestContext.Current.CancellationToken);
             Assert.False(result.IsError, result.Text);
         }
@@ -168,7 +168,7 @@ public sealed class ToolLogReaderTests : IDisposable
     private static string Line(string tool, int minute, string day = "2026-12-13") =>
         $$"""{"time":"{{day}}T08:{{minute:00}}:00Z","tool":"{{tool}}","client":null,"result":"ok","error":null,"results":0,"ms":1}""" + "\n";
 
-    private void Append(string file, string text) => File.AppendAllText(Path.Combine(_dir, file), text, new UTF8Encoding(false));
+    private void Append(string file, string text) => File.AppendAllText(Path.Join(_dir, file), text, new UTF8Encoding(false));
 
     [Fact]
     public void Reads_only_new_records()
@@ -243,7 +243,7 @@ public class ToolCallCsvTests
     [Fact]
     public void Header_bom_and_semicolons()
     {
-        var file = Path.Combine(Path.GetTempPath(), "snowmcp-" + Guid.NewGuid().ToString("N") + ".csv");
+        var file = Path.Join(Path.GetTempPath(), "snowmcp-" + Guid.NewGuid().ToString("N") + ".csv");
         try
         {
             ToolCallCsv.Write([Order], file, TimeZoneInfo.Utc);
@@ -286,7 +286,7 @@ public sealed class ToolLogRetentionTests : IDisposable
 
     private string Touch(string name)
     {
-        var path = Path.Combine(_dir, name);
+        var path = Path.Join(_dir, name);
         File.WriteAllText(path, "x");
         return path;
     }
@@ -316,7 +316,7 @@ public sealed class ToolLogRetentionTests : IDisposable
     }
 
     [Fact]
-    public void Missing_folder_is_fine() => Assert.Equal(0, ToolLogRetention.Run(Path.Combine(_dir, "none"), new DateOnly(2026, 12, 14)));
+    public void Missing_folder_is_fine() => Assert.Equal(0, ToolLogRetention.Run(Path.Join(_dir, "none"), new DateOnly(2026, 12, 14)));
 
     [Fact]
     public void Locked_file_skipped()

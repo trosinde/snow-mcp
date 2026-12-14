@@ -49,6 +49,7 @@ public sealed class LogPageViewModel : ObservableObject, IActivatablePage
     private string? _requestText;
     private string? _requestUrl;
 
+    /// <summary>Page over the log folder; call <see cref="Activate"/> when it is shown.</summary>
     /// <param name="catalog">Snapshot of the local catalog cache, for item names.</param>
     public LogPageViewModel(ToolCallLogReader reader, Func<SnowSettings> settings, Func<JsonObject?> catalog, IDialogs dialogs, TimeProvider? time = null, TimeZoneInfo? zone = null)
     {
