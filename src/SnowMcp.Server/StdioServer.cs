@@ -2,6 +2,7 @@ using System.Runtime.Versioning;
 using Microsoft.Extensions.Logging.Abstractions;
 using ModelContextProtocol.Server;
 using SnowMcp.Core;
+using SnowMcp.Core.Approval;
 using SnowMcp.Core.Catalog;
 using SnowMcp.Core.Permissions;
 using SnowMcp.Core.Session;
@@ -19,7 +20,10 @@ internal static class StdioServer
         var cache = CatalogCache.For(paths, TimeProvider.System, message => Console.Error.WriteLine(message));
         await using var api = new SessionSnowApi(new NamedPipeConnector(UserPipes.SessionPipe(paths)), new ServiceStarter(), TimeProvider.System);
         var permissions = PermissionStore.For(paths);
-        var executor = new ToolExecutor(() => SnowSettings.Load(paths.SettingsFile), api, cache, log, permissions.Load);
+        // Approvals for "Ask" orders go to Snow MCP Manager; the gate connects on the first request only.
+        await using var approvals = new ApprovalGate(
+            new NamedPipeConnector(UserPipes.ManagerPipe(paths)), SnowSettings.Load(paths.SettingsFile).Timing.Approval, version: ProductInfo.Version);
+        var executor = new ToolExecutor(() => SnowSettings.Load(paths.SettingsFile), api, cache, log, permissions.Load, approvals: approvals);
 
         if (SnowSettings.Load(paths.SettingsFile).Instance is null)
         {

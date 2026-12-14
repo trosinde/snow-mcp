@@ -40,6 +40,36 @@ public sealed class ToolArgs(IReadOnlyDictionary<string, JsonElement>? args)
         return v.ValueKind == JsonValueKind.String ? v.GetString() : throw new ToolArgumentException(NotText(name));
     }
 
+    /// <summary>An optional JSON object argument; missing gives an empty one.</summary>
+    public Dictionary<string, JsonElement> Values(string name, string notObject)
+    {
+        if (!_args.TryGetValue(name, out var v) || v.ValueKind == JsonValueKind.Null)
+        {
+            return new Dictionary<string, JsonElement>(StringComparer.Ordinal);
+        }
+
+        return v.ValueKind == JsonValueKind.Object
+            ? v.EnumerateObject().ToDictionary(p => p.Name, p => p.Value.Clone(), StringComparer.Ordinal)
+            : throw new ToolArgumentException(notObject);
+    }
+
+    public bool Flag(string name)
+    {
+        if (!_args.TryGetValue(name, out var v) || v.ValueKind == JsonValueKind.Null)
+        {
+            return false;
+        }
+
+        return v.ValueKind switch
+        {
+            JsonValueKind.True => true,
+            JsonValueKind.False => false,
+            JsonValueKind.String when v.GetString() is "true" => true,
+            JsonValueKind.String when v.GetString() is "false" => false,
+            _ => throw new ToolArgumentException($"{name} must be true or false."),
+        };
+    }
+
     public string Query()
     {
         var q = OptionalText("query")?.Trim();

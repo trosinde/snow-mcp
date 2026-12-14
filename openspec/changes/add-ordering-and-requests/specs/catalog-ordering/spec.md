@@ -64,7 +64,7 @@ Manager (<rule>).`, where `<rule>` is the order rule text, for example `Blocked,
 
 #### Scenario: Default refuses
 - **WHEN** no rule is set for the item, its categories or its catalog
-- **THEN** the tool returns `Ordering <item> is blocked in Snow MCP Manager (Blocked, Default).`
+- **THEN** the tool returns `Ordering <item> is blocked in Snow MCP Manager (Blocked, default).`
 
 ### Requirement: Ask opens the approval window
 When Order resolves to Ask, the tool SHALL send an approval request to Snow MCP Manager (`order-approval`) with the

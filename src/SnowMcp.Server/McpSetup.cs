@@ -44,9 +44,9 @@ internal static class McpSetup
         Annotations = new ToolAnnotations
         {
             Title = t.Title,
-            ReadOnlyHint = true,
+            ReadOnlyHint = t.ReadOnly,
             DestructiveHint = false,
-            IdempotentHint = true,
+            IdempotentHint = t.ReadOnly,
             OpenWorldHint = true,
         },
     };
