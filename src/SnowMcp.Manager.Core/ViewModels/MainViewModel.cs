@@ -14,6 +14,8 @@ public sealed class MainViewModel : ObservableObject
 
     public const string LogKey = "log";
 
+    public const string ClientsKey = "clients";
+
     private readonly IReadOnlyList<PageEntry> _pages;
     private NavItem _current;
     private bool _visible;
@@ -47,6 +49,9 @@ public sealed class MainViewModel : ObservableObject
 
     /// <summary>Navigation entry of the page "Log" (spec log-page), after "Catalog &amp; permissions".</summary>
     public static PageEntry LogPage(LogPageViewModel log) => new(new NavItem(LogKey, LogPageViewModel.PageTitle, "list"), log);
+
+    /// <summary>Navigation entry of the MCP clients page (last in the design order).</summary>
+    public static PageEntry ClientsPage(ClientsViewModel clients) => new(new NavItem(ClientsKey, "MCP clients", "apps"), clients);
 
     public NavItem Current
     {

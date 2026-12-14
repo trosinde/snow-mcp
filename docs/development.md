@@ -99,7 +99,8 @@ format check (request numbers, `sys_id`s, people search text); form values go on
 | `%LOCALAPPDATA%\SnowMcpData\catalog-cache.json` | catalogs, categories and items that were loaded or found (metadata only, at most 20 000 items); written under a named mutex, a damaged file is moved to `.bad` |
 | `%LOCALAPPDATA%\SnowMcpData\logs\calls-<yyyyMMdd>.jsonl` | one JSON line per tool call (see "Tool call log"); never search terms, form values or people |
 
-Until the MCP client page exists, register the server by hand, for example in Claude Code:
+Register the server with the Manager page "MCP clients" (see [MCP clients](#mcp-clients)) or by hand, for example in
+Claude Code:
 
 ```powershell
 claude mcp add servicenow -- "C:\path\to\snow-mcp.exe" --stdio
@@ -185,6 +186,28 @@ text file `server-<date>.log` of earlier builds, which is no longer written or r
   and files in use stay. Fixed 30 days, no setting.
 - The Manager page "Log" reads the files of the last 30 days (`ToolCallLogReader`, per-file offsets) and polls once a
   second only while the page is shown; `Export` writes the shown rows as CSV (`ToolCallCsv`).
+
+## MCP clients
+
+The Manager page "MCP clients" (`SnowMcp.Manager.Core/Clients`, `ViewModels/ClientsViewModel.cs`,
+`Views/ClientsView.xaml`) is a copy of AzDO MCP's client page (AzDO-mcp #7, `a91f09b`), renamed. It has one card per
+tool (Claude, GitHub Copilot, OpenCode) with a CLI | Desktop toggle, OpenCode with Windows | WSL. Every entry uses the
+server name `servicenow` and `snow-mcp.exe --stdio`; entries and setup prompts never contain the instance URL, cookies
+or tokens. Program path: `%LOCALAPPDATA%\SnowMcp\current\snow-mcp.exe` when installed, otherwise the folder of the
+running Manager (portable).
+
+| Client | File written | Entry |
+|---|---|---|
+| Claude Code | none: "Run" / "Copy command" `claude mcp add --scope user servicenow -- "<exe>" --stdio` | detected in `%USERPROFILE%\.claude.json` |
+| Claude Desktop | `%APPDATA%\Claude\claude_desktop_config.json` | `mcpServers` → `servicenow` |
+| Copilot CLI | `%USERPROFILE%\.copilot\mcp-config.json` | `mcpServers` → `servicenow` |
+| VS Code | `%APPDATA%\Code\User\mcp.json`, or `.vscode\mcp.json` of a workspace folder inside `%USERPROFILE%` | `servers` → `servicenow` |
+| OpenCode | `%USERPROFILE%\.config\opencode\opencode.jsonc` (or `opencode.json`) | 1.x: `mcp` → `servicenow`, 2.x: `mcp` → `servers` → `servicenow` |
+
+The Manager changes only its own entry and keeps comments and everything else (`JsoncEditor`). Before changing an
+existing file it copies it to `<file>.snow-mcp-backup-<yyyyMMddHHmmss>` (local time) and replaces the file through
+`<file>.snow-mcp-tmp`; a file that is not valid JSON/JSONC is not written ("File faulty"). There is no "Remove entry".
+Manual runs of the Manager write into your real client files; the backup keeps the previous version.
 
 ## Workflows
 

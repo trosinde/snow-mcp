@@ -7,6 +7,7 @@ using SnowMcp.Core.Permissions;
 using SnowMcp.Core.Session;
 using SnowMcp.Core.Tools;
 using SnowMcp.Manager.Core.Approval;
+using SnowMcp.Manager.Core.Clients;
 using SnowMcp.Manager.Core.Settings;
 using SnowMcp.Manager.Core.ViewModels;
 using SnowMcp.Manager.Platform;
@@ -49,12 +50,15 @@ public partial class App : Application, IDisposable
         _api = new SessionSnowApi(new NamedPipeConnector(UserPipes.SessionPipe(paths)), ServiceStarter.NextToApp(), time);
         SnowSettings Settings() => SnowSettings.Load(paths.SettingsFile);
         var cache = CatalogCache.For(paths, time);
+        var dialogs = new WpfDialogs();
         var page = new CatalogPageViewModel(Settings, _api, cache, PermissionStore.For(paths), time);
         var connection = new ConnectionPageViewModel(Settings, new SettingsWriter(paths.SettingsFile), _api, _api, page, cache, time,
-            new WpfDispatcher(Dispatcher), new WpfDialogs());
-        var log = new LogPageViewModel(new ToolCallLogReader(paths.LogDirectory, time), Settings, cache.Snapshot, new WpfDialogs(), time);
+            new WpfDispatcher(Dispatcher), dialogs);
+        var log = new LogPageViewModel(new ToolCallLogReader(paths.LogDirectory, time), Settings, cache.Snapshot, dialogs, time);
         StartLogRetention(paths.LogDirectory);
-        var vm = new MainViewModel(page, [ConnectionPageViewModel.Entry(connection), MainViewModel.CatalogPage(page), MainViewModel.LogPage(log)],
+        var clients = new ClientsViewModel(new ClientSetupService(ManagerEnvironment.FromSystem()), dialogs);
+        var vm = new MainViewModel(page,
+            [ConnectionPageViewModel.Entry(connection), MainViewModel.CatalogPage(page), MainViewModel.LogPage(log), MainViewModel.ClientsPage(clients)],
             ConnectionPageViewModel.StartKey(Settings()));
         _main = new MainWindow { DataContext = vm };
 

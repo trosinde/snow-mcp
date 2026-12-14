@@ -10,6 +10,7 @@ public sealed class NavIconConverter : IValueConverter
     {
         "plug" => "",
         "list" => "",
+        "apps" => "",
         _ => "",
     };
 
