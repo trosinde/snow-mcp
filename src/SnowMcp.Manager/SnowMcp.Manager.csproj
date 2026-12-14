@@ -7,6 +7,7 @@
     <AssemblyName>SnowMcp.Manager</AssemblyName>
     <RootNamespace>SnowMcp.Manager</RootNamespace>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <!-- Own Main (Program.cs) so Velopack runs before WPF starts. -->
     <StartupObject>SnowMcp.Manager.Program</StartupObject>
   </PropertyGroup>
   <ItemGroup>
@@ -16,6 +17,8 @@
     <Using Include="System.IO" />
   </ItemGroup>
   <ItemGroup>
+    <!-- Installer, updates and portable detection (spec packaging); allowed in the WPF project only. -->
+    <PackageReference Include="Velopack" />
     <ProjectReference Include="..\SnowMcp.Core\SnowMcp.Core.csproj" />
     <ProjectReference Include="..\SnowMcp.Manager.Core\SnowMcp.Manager.Core.csproj" />
     <!-- snow-mcp.exe is shipped next to the Manager. -->

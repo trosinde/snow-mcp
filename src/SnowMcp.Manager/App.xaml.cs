@@ -56,7 +56,8 @@ public partial class App : Application, IDisposable
             new WpfDispatcher(Dispatcher), dialogs);
         var log = new LogPageViewModel(new ToolCallLogReader(paths.LogDirectory, time), Settings, cache.Snapshot, dialogs, time);
         StartLogRetention(paths.LogDirectory);
-        var clients = new ClientsViewModel(new ClientSetupService(ManagerEnvironment.FromSystem()), dialogs);
+        var env = ManagerEnvironment.FromSystem();
+        var clients = new ClientsViewModel(new ClientSetupService(env), dialogs);
         var vm = new MainViewModel(page,
             [ConnectionPageViewModel.Entry(connection), MainViewModel.CatalogPage(page), MainViewModel.LogPage(log), MainViewModel.ClientsPage(clients)],
             ConnectionPageViewModel.StartKey(Settings()));
@@ -71,6 +72,7 @@ public partial class App : Application, IDisposable
         _tray = new TrayIcon();
         _tray.OpenRequested += (_, _) => OpenMain();
         _tray.ExitRequested += async (_, _) => await ExitAsync();
+        _main.Footer.DataContext = Updater.CreateFooter(paths, env, dialogs, new WpfDispatcher(Dispatcher));
         OpenMain();
     }
 
