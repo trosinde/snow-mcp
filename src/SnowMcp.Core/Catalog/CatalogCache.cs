@@ -57,6 +57,21 @@ public sealed class CatalogCache(string file, TimeProvider time, Action<string>?
             return;
         }
 
+        Locked(() =>
+        {
+            var root = Load();
+            Merge(root, batch, time.GetUtcNow().ToString("O", System.Globalization.CultureInfo.InvariantCulture));
+            Save(root);
+        }, "Catalog cache is locked by another process; entries not stored.", "Catalog cache not written");
+    }
+
+    /// <summary>Empties every section (the instance changed); false when the file could not be written.</summary>
+    public bool Clear() =>
+        Locked(() => Save(Empty()), "Catalog cache is locked by another process; not emptied.", "Catalog cache not emptied");
+
+    /// <summary>Runs <paramref name="work"/> under the cache mutex; I/O failures go to the error callback.</summary>
+    private bool Locked(Action work, string lockedText, string failedText)
+    {
         try
         {
             using var mutex = new Mutex(false, MutexName);
@@ -75,13 +90,12 @@ public sealed class CatalogCache(string file, TimeProvider time, Action<string>?
 
                 if (!owned)
                 {
-                    onError?.Invoke("Catalog cache is locked by another process; entries not stored.");
-                    return;
+                    onError?.Invoke(lockedText);
+                    return false;
                 }
 
-                var root = Load();
-                Merge(root, batch, time.GetUtcNow().ToString("O", System.Globalization.CultureInfo.InvariantCulture));
-                Save(root);
+                work();
+                return true;
             }
             finally
             {
@@ -93,7 +107,8 @@ public sealed class CatalogCache(string file, TimeProvider time, Action<string>?
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or WaitHandleCannotBeOpenedException or InvalidOperationException or FormatException)
         {
-            onError?.Invoke($"Catalog cache not written: {ex.Message}");
+            onError?.Invoke($"{failedText}: {ex.Message}");
+            return false;
         }
     }
 

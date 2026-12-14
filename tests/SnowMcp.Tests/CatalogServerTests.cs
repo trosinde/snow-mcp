@@ -32,6 +32,22 @@ public sealed class CatalogCacheTests : IDisposable
     }
 
     [Fact]
+    public void Cache_clear_empties_all_sections()
+    {
+        var cache = Cache();
+        cache.Store(CacheBatch.Of(
+            catalogs: [new CatalogInfo(Fixtures.Catalog1, "Service Catalog", null)],
+            categories: [new CategoryInfo(Fixtures.Hardware, "Hardware", null, null, Fixtures.Catalog1, [])],
+            items: [Item(1)]));
+        Assert.True(cache.Clear());
+        var root = cache.Load();
+        Assert.Empty((JsonObject)root["catalogs"]!);
+        Assert.Empty((JsonObject)root["categories"]!);
+        Assert.Empty((JsonObject)root["items"]!);
+        Assert.Empty(_errors);
+    }
+
+    [Fact]
     public void Subcategories_get_their_parent()
     {
         var cache = Cache();

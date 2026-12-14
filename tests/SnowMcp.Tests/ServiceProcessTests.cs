@@ -1,6 +1,8 @@
 using System.Diagnostics;
 using System.Runtime.Versioning;
+using SnowMcp.Core;
 using SnowMcp.Core.Edge;
+using SnowMcp.Core.Session;
 
 namespace SnowMcp.Tests;
 
@@ -124,6 +126,67 @@ public sealed class ServiceProcessTests : IDisposable
 
         Assert.Equal((0, "Connected to 127.0.0.1."), (exit, error));
         Assert.True(orphan.HasExited || orphan.WaitForExit(5000), "the orphan was ended");
+    }
+
+    /// <summary>A client of the running service of this test; it must already run (no start).</summary>
+    private async Task<SessionClient> ClientAsync()
+    {
+        var paths = new AppPaths(_profile.DataDirectory, _profile.SettingsFile, _profile.Suffix);
+        return await SessionClient.ConnectAsync(new NamedPipeConnector(UserPipes.SessionPipe(paths)),
+            new SessionClientTests.Starter(new InvalidOperationException("The service should already run.")), TimeProvider.System,
+            TestContext.Current.CancellationToken);
+    }
+
+    private static SessionRequest CurrentUser => new() { Op = SessionOps.Call, Method = "GET", Path = SessionPaths.CurrentUser };
+
+    [Fact]
+    public async Task Forget_removes_profile_and_leaves_no_Edge()
+    {
+        Exe();
+        var ct = TestContext.Current.CancellationToken;
+        _profile.WriteSettings(_instance.Url, """{ "allowLoopbackHttp": true, "lastClientSeconds": 60 }""");
+        var settings = File.ReadAllText(_profile.SettingsFile);
+        Assert.Equal(0, (await RunCheckAsync()).Exit);
+        Assert.True(WindowsTestSupport.EdgeProcessesUsing(_profile.EdgeProfile) > 0, "Edge runs after the check");
+        Assert.True(Directory.Exists(_profile.EdgeProfile));
+
+        await using var client = await ClientAsync();
+        var forget = await client.SendAsync(new SessionRequest { Op = SessionOps.ForgetSession }, ct);
+
+        Assert.True(forget.Ok, forget.Error);
+        Assert.Equal(0, WindowsTestSupport.EdgeProcessesUsing(_profile.EdgeProfile));
+        Assert.False(Directory.Exists(_profile.EdgeProfile));
+        Assert.Equal(nameof(EdgeState.Idle), (await client.SendAsync(new SessionRequest { Op = SessionOps.Status }, ct)).State);
+        // Other folders untouched.
+        Assert.Equal(settings, File.ReadAllText(_profile.SettingsFile));
+        Assert.True(Directory.Exists(_profile.LogDirectory));
+
+        var call = await client.SendAsync(CurrentUser, ct);
+        Assert.True(call.Ok, call.Error);
+        Assert.Equal(200, call.Status);
+        Assert.True(Directory.Exists(_profile.EdgeProfile));
+    }
+
+    [Fact]
+    public async Task Call_during_forget_waits()
+    {
+        Exe();
+        var ct = TestContext.Current.CancellationToken;
+        _profile.WriteSettings(_instance.Url, """{ "allowLoopbackHttp": true, "lastClientSeconds": 60 }""");
+        Assert.Equal(0, (await RunCheckAsync()).Exit);
+        await using var first = await ClientAsync();
+        await using var second = await ClientAsync();
+
+        var forget = first.SendAsync(new SessionRequest { Op = SessionOps.ForgetSession }, ct);
+        await Task.Delay(50, ct);
+        var call = second.SendAsync(CurrentUser, ct);
+
+        var (f, c) = (await forget, await call);
+        Assert.True(f.Ok, f.Error);
+        Assert.True(c.Ok, c.Error);
+        Assert.Equal(200, c.Status);
+        Assert.True(Directory.Exists(_profile.EdgeProfile), "the call started a new Edge after the forget");
+        Assert.True(WindowsTestSupport.EdgeProcessesUsing(_profile.EdgeProfile) > 0);
     }
 
     public void Dispose()

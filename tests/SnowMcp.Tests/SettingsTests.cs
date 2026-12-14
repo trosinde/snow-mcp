@@ -57,6 +57,19 @@ public sealed class SettingsTests : IDisposable
     }
 
     [Fact]
+    public void Loopback_flag_is_exposed()
+    {
+        Assert.False(Load("""{ "instanceUrl": "https://snow.example.local" }""").AllowLoopbackHttp);
+        var s = Load("""{ "testing": { "allowLoopbackHttp": true } }""");
+        Assert.True(s.AllowLoopbackHttp);
+        Assert.Equal(new Uri("http://127.0.0.1:5000/"), SnowSettings.ParseInstance("http://127.0.0.1:5000", s.AllowLoopbackHttp));
+        Assert.Null(SnowSettings.ParseInstance("http://127.0.0.1:5000", allowLoopbackHttp: false));
+        Assert.True(SnowSettings.IsPortalPath("esc_2-x"));
+        Assert.False(SnowSettings.IsPortalPath("sp/x"));
+        Assert.False(SnowSettings.IsPortalPath(new string('a', 41)));
+    }
+
+    [Fact]
     public void Testing_section_shortens_the_times()
     {
         var s = Load("""{ "instanceUrl": "https://snow.example.local", "testing": { "idleSeconds": 3, "lastClientSeconds": 2, "signInGraceSeconds": 1, "signInTimeoutSeconds": 4 } }""");

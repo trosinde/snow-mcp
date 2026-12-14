@@ -14,6 +14,7 @@ public sealed class MainViewModel : ObservableObject
 
     private readonly IReadOnlyList<PageEntry> _pages;
     private NavItem _current;
+    private bool _visible;
 
     public MainViewModel(CatalogPageViewModel catalog)
         : this(catalog, [CatalogPage(catalog)], CatalogKey)
@@ -47,9 +48,53 @@ public sealed class MainViewModel : ObservableObject
         get => _current;
         set
         {
-            if (value is not null && Set(ref _current, value))
+            if (value is null || value == _current)
             {
+                return;
+            }
+
+            // Leaving the catalog with unsaved rules asks first (spec catalog-permissions-page); false keeps the page.
+            if (_current.Key == CatalogKey && CanLeaveCatalog is { } canLeave && !canLeave())
+            {
+                OnPropertyChanged();
+                return;
+            }
+
+            var old = Page;
+            if (Set(ref _current, value))
+            {
+                if (_visible)
+                {
+                    (old as IActivatablePage)?.Deactivate();
+                    (Page as IActivatablePage)?.Activate();
+                }
+
                 OnPropertyChanged(nameof(Page));
+            }
+        }
+    }
+
+    /// <summary>Set by the window: resolves unsaved permission rules before the catalog page is left.</summary>
+    public Func<bool>? CanLeaveCatalog { get; set; }
+
+    /// <summary>The main window was shown or hidden; the current page starts or stops its work.</summary>
+    public void SetWindowVisible(bool visible)
+    {
+        if (_visible == visible)
+        {
+            return;
+        }
+
+        _visible = visible;
+        if (Page is IActivatablePage page)
+        {
+            if (visible)
+            {
+                page.Activate();
+            }
+            else
+            {
+                page.Deactivate();
             }
         }
     }

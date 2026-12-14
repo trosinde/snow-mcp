@@ -13,6 +13,13 @@ public partial class MainWindow : Window
         InitializeComponent();
         Icon = TrayIcon.WindowIcon();
         Glyph.Source = Icon;
+        DataContextChanged += (_, _) =>
+        {
+            if (DataContext is MainViewModel vm)
+            {
+                vm.CanLeaveCatalog = () => UnsavedPrompt.Resolve(this, vm.Catalog);
+            }
+        };
     }
 
     /// <summary>Set by the app when "Exit" was chosen; otherwise closing only hides to the tray.</summary>
@@ -29,6 +36,7 @@ public partial class MainWindow : Window
             }
 
             Hide();
+            (DataContext as MainViewModel)?.SetWindowVisible(false);
         }
 
         base.OnClosing(e);

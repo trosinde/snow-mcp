@@ -24,10 +24,34 @@ public sealed class SessionHandler(IEdgeHost edge, Func<SnowSettings> settings, 
                 timers.EdgeStopped();
                 log.Write("stopEdge", null, null, null, TimeSpan.Zero);
                 return new SessionResponse { Id = request.Id, Ok = true, State = edge.State.ToString() };
+            case SessionOps.ForgetSession:
+                return await ForgetAsync(request).ConfigureAwait(false);
             case SessionOps.Call:
                 return await CallAsync(request, cancellationToken).ConfigureAwait(false);
             default:
                 return SessionResponse.Fail(request.Id, $"Unknown operation '{request.Op}'.");
+        }
+    }
+
+    private async Task<SessionResponse> ForgetAsync(SessionRequest request)
+    {
+        try
+        {
+            await edge.ForgetAsync().ConfigureAwait(false);
+            return new SessionResponse { Id = request.Id, Ok = true, State = edge.State.ToString() };
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return SessionResponse.Fail(request.Id, SessionErrors.ForgetFailed(ex.Message));
+        }
+        catch (SessionException ex)
+        {
+            return SessionResponse.Fail(request.Id, ex.Message);
+        }
+        finally
+        {
+            timers.EdgeStopped();
+            log.Write(SessionOps.ForgetSession, null, null, null, TimeSpan.Zero);
         }
     }
 

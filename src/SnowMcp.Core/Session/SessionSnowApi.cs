@@ -5,8 +5,9 @@ namespace SnowMcp.Core.Session;
 /// <summary>
 /// <see cref="ISnowApi"/> over the session pipe (design D2): connects on the first call, keeps the connection for the
 /// life of the MCP server and reconnects once when the pipe broke (for example after the service restarted).
+/// The Manager also uses it as <see cref="ISessionControl"/> on the same connection (design D4 of add-connection-page).
 /// </summary>
-public sealed class SessionSnowApi(IPipeConnector connector, IServiceStarter starter, TimeProvider time) : ISnowApi, IAsyncDisposable
+public sealed class SessionSnowApi(IPipeConnector connector, IServiceStarter starter, TimeProvider time) : ISnowApi, ISessionControl, IAsyncDisposable
 {
     private readonly SemaphoreSlim _gate = new(1, 1);
     private SessionClient? _client;
@@ -81,6 +82,81 @@ public sealed class SessionSnowApi(IPipeConnector connector, IServiceStarter sta
         }
 
         return new SnowApiResponse(response.Status ?? 0, response.ContentType, response.Body ?? "");
+    }
+
+    public async Task<SessionStatus?> StatusAsync(CancellationToken cancellationToken)
+    {
+        SessionClient? client;
+        await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            if (_client is null)
+            {
+                try
+                {
+                    _client = await SessionClient.TryConnectRunningAsync(connector, time, cancellationToken).ConfigureAwait(false);
+                }
+                catch (SessionException)
+                {
+                    return null;
+                }
+            }
+
+            client = _client;
+        }
+        finally
+        {
+            _gate.Release();
+        }
+
+        if (client is null)
+        {
+            return null;
+        }
+
+        try
+        {
+            var response = await client.SendAsync(new SessionRequest { Op = SessionOps.Status }, cancellationToken).ConfigureAwait(false);
+            return response.Ok ? new SessionStatus(response.State ?? "", response.Clients ?? 0, response.Host) : null;
+        }
+        catch (Exception ex) when (ex is IOException or InvalidDataException or ObjectDisposedException)
+        {
+            await DropAsync().ConfigureAwait(false);
+            return null;
+        }
+    }
+
+    public Task StopEdgeAsync(CancellationToken cancellationToken) => ControlAsync(SessionOps.StopEdge, cancellationToken);
+
+    public Task ForgetSessionAsync(CancellationToken cancellationToken) => ControlAsync(SessionOps.ForgetSession, cancellationToken);
+
+    /// <summary>Stop and forget may be repeated, so a broken connection is reopened once.</summary>
+    private async Task ControlAsync(string op, CancellationToken cancellationToken)
+    {
+        var request = new SessionRequest { Op = op };
+        SessionResponse response;
+        try
+        {
+            response = await SendAsync(request, cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is IOException or InvalidDataException or ObjectDisposedException)
+        {
+            await DropAsync().ConfigureAwait(false);
+            try
+            {
+                response = await SendAsync(request, cancellationToken).ConfigureAwait(false);
+            }
+            catch (Exception again) when (again is IOException or InvalidDataException or ObjectDisposedException)
+            {
+                await DropAsync().ConfigureAwait(false);
+                throw new SessionException(SessionErrors.NoAnswer(again.Message), again);
+            }
+        }
+
+        if (!response.Ok)
+        {
+            throw new SessionException(response.Error ?? SessionErrors.NoAnswer("empty error"));
+        }
     }
 
     private async Task<SessionResponse> SendAsync(SessionRequest request, CancellationToken cancellationToken)

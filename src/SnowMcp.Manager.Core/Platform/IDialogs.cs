@@ -5,6 +5,9 @@ public interface IDialogs
 {
     bool Confirm(string title, string message);
 
+    /// <summary>Question whose confirm button reads <paramref name="confirmText"/>; the other button is Cancel.</summary>
+    bool Confirm(string title, string message, string confirmText) => Confirm(title, message);
+
     void Info(string title, string message);
 
     void ShowError(string title, string message);

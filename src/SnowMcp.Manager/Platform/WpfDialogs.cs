@@ -16,6 +16,55 @@ public sealed class WpfDialogs : IDialogs
     public bool Confirm(string title, string message) =>
         Show(message, title, MessageBoxButton.OKCancel, MessageBoxImage.Question) == MessageBoxResult.OK;
 
+    /// <summary>Question with a named confirm button and Cancel (e.g. "Sign out" / "Cancel"); Cancel is the default.</summary>
+    public bool Confirm(string title, string message, string confirmText)
+    {
+        var confirmed = false;
+        var dialog = new Window
+        {
+            Owner = Owner,
+            Title = title,
+            SizeToContent = SizeToContent.WidthAndHeight,
+            ResizeMode = ResizeMode.NoResize,
+            WindowStartupLocation = Owner is null ? WindowStartupLocation.CenterScreen : WindowStartupLocation.CenterOwner,
+            ShowInTaskbar = false,
+            FontFamily = (FontFamily)Application.Current.FindResource("UiFont"),
+        };
+
+        System.Windows.Controls.Button Make(string text, bool value, string style, bool isCancel)
+        {
+            var b = new System.Windows.Controls.Button
+            {
+                Content = text,
+                Margin = new Thickness(8, 0, 0, 0),
+                IsCancel = isCancel,
+                IsDefault = isCancel,
+                Style = (Style)Application.Current.FindResource(style),
+            };
+            b.Click += (_, _) =>
+            {
+                confirmed = value;
+                dialog.Close();
+            };
+            return b;
+        }
+
+        var buttons = new System.Windows.Controls.StackPanel
+        {
+            Orientation = System.Windows.Controls.Orientation.Horizontal,
+            HorizontalAlignment = HorizontalAlignment.Right,
+            Margin = new Thickness(0, 20, 0, 0),
+        };
+        buttons.Children.Add(Make(confirmText, true, "BtnPrimary", isCancel: false));
+        buttons.Children.Add(Make("Cancel", false, "Btn", isCancel: true));
+        var panel = new System.Windows.Controls.StackPanel { Margin = new Thickness(24), MaxWidth = 480 };
+        panel.Children.Add(new System.Windows.Controls.TextBlock { Text = message, FontSize = 14, TextWrapping = TextWrapping.Wrap });
+        panel.Children.Add(buttons);
+        dialog.Content = panel;
+        dialog.ShowDialog();
+        return confirmed;
+    }
+
 
     public void Info(string title, string message) => Show(message, title, MessageBoxButton.OK, MessageBoxImage.Information);
 

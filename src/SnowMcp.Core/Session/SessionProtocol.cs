@@ -5,7 +5,7 @@ using System.Text.Json.Serialization;
 
 namespace SnowMcp.Core.Session;
 
-/// <summary>One request on the session pipe (design D4): <c>ping</c>, <c>status</c>, <c>stopEdge</c> or <c>call</c>.</summary>
+/// <summary>One request on the session pipe (design D4): <c>ping</c>, <c>status</c>, <c>stopEdge</c>, <c>forgetSession</c> or <c>call</c>.</summary>
 public sealed record SessionRequest
 {
     public long Id { get; init; }
@@ -50,6 +50,9 @@ public static class SessionOps
     public const string Ping = "ping";
     public const string Status = "status";
     public const string StopEdge = "stopEdge";
+
+    /// <summary>Closes Edge and deletes the service's Edge profile folder (spec session-service "Forget the Edge session").</summary>
+    public const string ForgetSession = "forgetSession";
     public const string Call = "call";
 }
 

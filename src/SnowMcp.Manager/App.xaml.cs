@@ -5,14 +5,16 @@ using SnowMcp.Core.Catalog;
 using SnowMcp.Core.Permissions;
 using SnowMcp.Core.Session;
 using SnowMcp.Manager.Core.Approval;
+using SnowMcp.Manager.Core.Settings;
 using SnowMcp.Manager.Core.ViewModels;
+using SnowMcp.Manager.Platform;
 using SnowMcp.Manager.Tray;
 using SnowMcp.Manager.Views;
 
 namespace SnowMcp.Manager;
 
 /// <summary>
-/// Tray app (spec manager-shell): one instance per user, main window "Catalog &amp; permissions", approval windows from
+/// Tray app (spec manager-shell): one instance per user, main window with "Connection" and "Catalog &amp; permissions", approval windows from
 /// the Manager pipe. Exit denies open requests.
 /// </summary>
 public partial class App : Application, IDisposable
@@ -42,8 +44,12 @@ public partial class App : Application, IDisposable
 
         var time = TimeProvider.System;
         _api = new SessionSnowApi(new NamedPipeConnector(UserPipes.SessionPipe(paths)), ServiceStarter.NextToApp(), time);
-        var page = new CatalogPageViewModel(() => SnowSettings.Load(paths.SettingsFile), _api, CatalogCache.For(paths, time), PermissionStore.For(paths), time);
-        var vm = new MainViewModel(page);
+        SnowSettings Settings() => SnowSettings.Load(paths.SettingsFile);
+        var cache = CatalogCache.For(paths, time);
+        var page = new CatalogPageViewModel(Settings, _api, cache, PermissionStore.For(paths), time);
+        var connection = new ConnectionPageViewModel(Settings, new SettingsWriter(paths.SettingsFile), _api, _api, page, cache, time,
+            new WpfDispatcher(Dispatcher), new WpfDialogs());
+        var vm = new MainViewModel(page, [ConnectionPageViewModel.Entry(connection), MainViewModel.CatalogPage(page)], ConnectionPageViewModel.StartKey(Settings()));
         _main = new MainWindow { DataContext = vm };
 
         _host = new ApprovalHost(new NamedPipeAcceptor(UserPipes.ManagerPipe(paths)));
@@ -81,9 +87,13 @@ public partial class App : Application, IDisposable
 
         var first = !_main.IsLoaded;
         _main.ShowAndActivate();
-        if (first && _main.DataContext is MainViewModel vm)
+        if (_main.DataContext is MainViewModel vm)
         {
-            _ = vm.Catalog.LoadAsync();
+            vm.SetWindowVisible(true);
+            if (first)
+            {
+                _ = vm.Catalog.LoadAsync();
+            }
         }
     }
 

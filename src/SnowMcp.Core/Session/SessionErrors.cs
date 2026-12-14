@@ -15,6 +15,8 @@ public static class SessionErrors
     public static string NoAnswer(string cause) => $"Snow MCP session service did not answer within 15 s: {cause}";
 
     public static string Connected(string host) => $"Connected to {host}.";
+
+    public static string ForgetFailed(string cause) => $"Edge session could not be removed: {cause}";
 }
 
 /// <summary>A failure whose message may be shown to the user and the assistant as it is.</summary>
