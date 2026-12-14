@@ -105,7 +105,7 @@ public sealed class TrayTests : IDisposable
         Assert.Equal("Server paused", tray.Status);
 
         var executor = new ToolExecutor(() => Fixtures.Settings(), new FakeSnowApi(), new ListCache(), new ListToolLog(), paused: () => Pause.IsPaused);
-        var result = await executor.ExecuteAsync("snow_list_categories", null);
+        var result = await executor.ExecuteAsync("snow_list_categories", null, TestContext.Current.CancellationToken);
         Assert.True(result.IsError);
         Assert.Equal(PauseSwitch.PausedText, result.Text);
 
@@ -165,7 +165,7 @@ public sealed class TrayTests : IDisposable
             .On(table + "sys_user_delegate?", "delegations.json")
             .On(table + "sysapproval_approver?", "pending-approvals.json");
 
-        var count = await new ApprovalClient(api, _time).CountAsync(CancellationToken.None);
+        var count = await new ApprovalClient(api, _time).CountAsync(TestContext.Current.CancellationToken);
 
         Assert.Equal(3, count);
         var call = api.Calls.Single(c => c.StartsWith(table + "sysapproval_approver?", StringComparison.Ordinal));
