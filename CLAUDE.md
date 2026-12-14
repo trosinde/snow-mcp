@@ -14,8 +14,9 @@ Source of truth for scope and decisions: `docs/planning.md`; on conflict it wins
   (`%LOCALAPPDATA%`, `%APPDATA%`, `%USERPROFILE%`, `HKCU`).
 - User data lives in `%LOCALAPPDATA%\SnowMcpData\` – never in the program folder
   (`%LOCALAPPDATA%\SnowMcp\` is the installer root and is deleted on uninstall); settings in `%APPDATA%\SnowMcp\`.
-- ServiceNow session values (cookies, tokens) only in the Windows Credential Manager or in memory. Never on disk
-  elsewhere, in logs, in tool results, in client configs, in tests or in commits.
+- ServiceNow session cookies only in the Edge profile of the session service (`%LOCALAPPDATA%\SnowMcpData\EdgeProfile`),
+  never read by Snow MCP; the page token only in memory inside Edge. Never elsewhere on disk, in logs, in tool
+  results, in client configs, in tests or in commits.
 - No new NuGet packages in `SnowMcp.Core`, `SnowMcp.Server`, `SnowMcp.Manager.Core` without asking the owner.
   Versions are pinned centrally in `Directory.Packages.props`; no `Version=` in a `.csproj`.
 - stdout of `snow-mcp.exe` belongs to the MCP transport – diagnostics only to stderr.
