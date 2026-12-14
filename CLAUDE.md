@@ -37,7 +37,7 @@ Source of truth for scope and decisions: `docs/planning.md`; on conflict it wins
 | `openspec/` | specs and changes (spec-driven); read before changing behaviour |
 | `docs/planning.md` | scope, decisions, open spikes (source of truth) |
 | `docs/development.md` | developer docs: build, tests, workflows, repository setup |
-| `build/` | `check-licenses.py`, `sbom.slnf`, repository setup (`Setup-Repository.ps1`, `Test-RepositorySetup.ps1`, `RepositoryState.ps1`), `signing/SnowMcp.cer` |
+| `build/` | `Build-Release.ps1` and `Test-ReleaseSignatures.ps1` (release, spec `packaging`), `check-licenses.py`, `sbom.slnf`, repository setup (`Setup-Repository.ps1`, `Test-RepositorySetup.ps1`, `RepositoryState.ps1`), `signing/SnowMcp.cer` |
 
 ## Commands
 
@@ -53,8 +53,10 @@ python3 build/check-licenses.py SnowMcp.slnx      # no GPL/AGPL dependency
 - `ci.yml`: `Build and test (Windows)`, `OpenSpec validate`, `Core tests (Linux) and licences`
   (`build/check-licenses.py`). Keep these check names: the ruleset "main protection" requires the first two.
 - `security.yml`: CodeQL (C#) and SCA (CycloneDX SBOM + Grype, fails on high or critical).
-- `signing-test.yml`: signs `SnowMcp.Manager.exe` with a throwaway certificate and checks that tampered executables
-  fail.
+- `signing-test.yml`: runs `build/Build-Release.ps1` with a throwaway certificate and checks that tampered
+  executables fail.
+- `release.yml`: on tag `v*.*.*` (or manual with `tag`) signed setup, portable ZIP, Velopack files, SBOM, checksums
+  as GitHub release. Only the owner tags.
 - Repository state as code: `build/RepositoryState.ps1`, applied by `build/Setup-Repository.ps1` and audited by
   `build/Test-RepositorySetup.ps1` (or `/setup-repository`). Owner only, local session with `gh` admin rights;
   cloud sessions cannot set rulesets or secrets.
