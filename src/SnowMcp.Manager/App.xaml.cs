@@ -29,16 +29,16 @@ public partial class App : Application, IDisposable
     {
         base.OnStartup(e);
         var paths = AppPaths.FromEnvironment();
-        _single = new Mutex(true, UserPipes.ManagerMutex(paths), out var first);
+        var single = new Mutex(true, UserPipes.ManagerMutex(paths), out var first);
         if (!first)
         {
+            single.Dispose();
             // Second start: ask the running Manager to show its window, then exit.
-            _ = ManagerShow.SendAsync(new NamedPipeConnector(UserPipes.ManagerPipe(paths)), CancellationToken.None)
-                .ContinueWith(_ => Dispatcher.Invoke(() => Shutdown()), TaskScheduler.Default);
-            _single.Dispose();
-            _single = null;
+            _ = ShowOtherAndExitAsync(UserPipes.ManagerPipe(paths));
             return;
         }
+
+        _single = single;
 
         var time = TimeProvider.System;
         _api = new SessionSnowApi(new NamedPipeConnector(UserPipes.SessionPipe(paths)), ServiceStarter.NextToApp(), time);
@@ -56,6 +56,20 @@ public partial class App : Application, IDisposable
         _tray.OpenRequested += (_, _) => OpenMain();
         _tray.ExitRequested += async (_, _) => await ExitAsync();
         OpenMain();
+    }
+
+    private async Task ShowOtherAndExitAsync(string pipe)
+    {
+        try
+        {
+            await ManagerShow.SendAsync(new NamedPipeConnector(pipe), CancellationToken.None);
+        }
+        catch (IOException)
+        {
+            // The other Manager is closing; nothing to show.
+        }
+
+        Shutdown();
     }
 
     private void OpenMain()
