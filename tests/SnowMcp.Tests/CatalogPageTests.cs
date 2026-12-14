@@ -153,6 +153,22 @@ public sealed class CatalogPageTests : IDisposable
     }
 
     [Fact]
+    public async Task Figures_follow_the_cache()
+    {
+        var page = Page();
+        Assert.Equal("–", page.LastRefresh);
+        await page.LoadAsync();
+        Assert.Equal((2, 4, 0), (page.CatalogCount, page.CategoryCount, page.ItemCount));
+        Assert.Equal(_time.GetLocalNow().ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture), page.LastRefresh);
+
+        // An MCP server adds items to the same cache in the meantime.
+        Cache.Store(CacheBatch.Of(items: [.. Enumerable.Range(1, 3).Select(n => new ItemSummary($"e{n:D31}", $"Item {n}", null, [], [], null))]));
+        Assert.Equal(0, page.ItemCount);
+        page.ReloadFigures();
+        Assert.Equal(3, page.ItemCount);
+    }
+
+    [Fact]
     public void Texts() => Assert.Equal("Levels: catalog → category → item. The deepest level that is set applies.", CatalogPageViewModel.LevelsLine);
 
     public void Dispose() => Directory.Delete(_dir, true);

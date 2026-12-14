@@ -36,6 +36,10 @@ public sealed class CatalogPageViewModel : ObservableObject
     private string _searchText = "";
     private string? _error;
     private string _cacheFigures = "";
+    private int _catalogCount;
+    private int _categoryCount;
+    private int _itemCount;
+    private string _lastRefresh = "–";
     private bool _hasChanges;
     private bool _busy;
     private DateTimeOffset? _refreshed;
@@ -94,6 +98,35 @@ public sealed class CatalogPageViewModel : ObservableObject
         get => _cacheFigures;
         private set => Set(ref _cacheFigures, value);
     }
+
+    /// <summary>Cached catalogs (figure on the Connection page).</summary>
+    public int CatalogCount
+    {
+        get => _catalogCount;
+        private set => Set(ref _catalogCount, value);
+    }
+
+    public int CategoryCount
+    {
+        get => _categoryCount;
+        private set => Set(ref _categoryCount, value);
+    }
+
+    public int ItemCount
+    {
+        get => _itemCount;
+        private set => Set(ref _itemCount, value);
+    }
+
+    /// <summary>Time of the last catalog load of this Manager as <c>HH:mm</c>, <c>–</c> before the first.</summary>
+    public string LastRefresh
+    {
+        get => _lastRefresh;
+        private set => Set(ref _lastRefresh, value);
+    }
+
+    /// <summary>Reads the figures from the cache again; MCP servers and searches add items in the meantime.</summary>
+    public void ReloadFigures() => UpdateFigures();
 
     public bool HasChanges
     {
@@ -396,9 +429,12 @@ public sealed class CatalogPageViewModel : ObservableObject
     {
         var cache = _cache.Snapshot();
         int Count(string key) => cache?[key] is JsonObject o ? o.Count : 0;
-        var at = _refreshed is { } r ? r.ToString("HH:mm", CultureInfo.InvariantCulture) : "–";
+        CatalogCount = Count("catalogs");
+        CategoryCount = Count("categories");
+        ItemCount = Count("items");
+        LastRefresh = _refreshed is { } r ? r.ToString("HH:mm", CultureInfo.InvariantCulture) : "–";
         CacheFigures = string.Create(CultureInfo.InvariantCulture,
-            $"Cache: {Count("catalogs")} catalogs · {Count("categories")} categories · {Count("items")} items loaded · refreshed {at}");
+            $"Cache: {CatalogCount} catalogs · {CategoryCount} categories · {ItemCount} items loaded · refreshed {LastRefresh}");
     }
 
     private async Task RunAsync(Func<Task> work)
