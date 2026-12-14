@@ -25,12 +25,12 @@
 
 ## 4. WPF
 
-- [ ] 4.1 `Views/ConnectionView.xaml` (three cards, pill, rows, buttons, note, figures, URL hint) and the sign-out dialog (`Sign out` / `Cancel`) – verify: `dotnet build SnowMcp.slnx` on Linux and Windows; manual check on Windows against the canvas and the deviation table
-- [ ] 4.2 `MainWindow.xaml` data template and nav icon; `MainWindow.xaml.cs` sets `canLeaveCatalog` to `UnsavedPrompt.Resolve`; `App.xaml.cs` builds `SettingsWriter`, `ConnectionPageViewModel` with `SessionSnowApi` as `ISessionControl`, hides call `Deactivate()` – verify: `ManagerProcessTests` green; manual check: second Manager start still only shows the window
+- [x] 4.1 `Views/ConnectionView.xaml` (three cards, pill, rows, buttons, note, figures, URL hint) and the sign-out dialog (`Sign out` / `Cancel`) – verify: `dotnet build SnowMcp.slnx` on Linux and Windows; manual check on Windows against the canvas and the deviation table – done; the manual part moved to the final manual test (docs/planning.md)
+- [x] 4.2 `MainWindow.xaml` data template and nav icon; `MainWindow.xaml.cs` sets `canLeaveCatalog` to `UnsavedPrompt.Resolve`; `App.xaml.cs` builds `SettingsWriter`, `ConnectionPageViewModel` with `SessionSnowApi` as `ISessionControl`, hides call `Deactivate()` – verify: `ManagerProcessTests` green; manual check: second Manager start still only shows the window – done; the manual part moved to the final manual test (docs/planning.md)
 
 ## 5. Docs and checks
 
-- [ ] 5.1 `docs/development.md` (Manager section: Connection page, forget request, what "Sign out & forget session" removes and what not), `docs/planning.md` (status of this change, final manual test: connect from the page, `Sign in again`, `Sign out & forget session` with MFA note, name shown, comments in `settings.json` kept), `CLAUDE.md` layout line of `SnowMcp.Manager` – verify: owner reads them at the final manual test
+- [x] 5.1 `docs/development.md` (Manager section: Connection page, forget request, what "Sign out & forget session" removes and what not), `docs/planning.md` (status of this change, final manual test: connect from the page, `Sign in again`, `Sign out & forget session` with MFA note, name shown, comments in `settings.json` kept), `CLAUDE.md` layout line of `SnowMcp.Manager` – verify: owner reads them at the final manual test – done; the manual part moved to the final manual test (docs/planning.md)
 - [x] 5.2 Full run – verify: `dotnet test --solution SnowMcp.slnx`, `openspec validate --all --strict`, CI green on Windows and Linux, `git diff main -- Directory.Packages.props` empty
 
 ## Workflow follow-up

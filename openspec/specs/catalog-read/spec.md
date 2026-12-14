@@ -155,11 +155,3 @@ cache file SHALL be discarded and rebuilt, never reported as a tool error.
 #### Scenario: Damaged cache
 - **WHEN** the cache file contains invalid JSON
 - **THEN** the next tool call succeeds and the cache is rewritten
-
-### Requirement: Tool call log
-Each tool call SHALL be written to `server-yyyyMMdd.log` in the log folder with time, tool, result (`ok` or the
-error text), number of results and duration. Search terms, form texts, cookies and tokens SHALL not be logged.
-
-#### Scenario: Search logged without term
-- **WHEN** the assistant searches for `laptop`
-- **THEN** the log line names `snow_search_items` and the number of hits, and does not contain `laptop`
