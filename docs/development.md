@@ -41,11 +41,12 @@ each call as `fetch` inside the instance page; the token `g_ck` is read inside t
 |---|---|
 | Allowed calls | `GET` and `POST` below `/api/` on the configured instance |
 | Edge closed | 10 min after the last call, on "Stop Edge" (pipe `stopEdge`), when the service ends |
+| Forget | pipe `forgetSession`: closes Edge, ends `msedge.exe` with the profile folder and deletes `EdgeProfile`; calls wait until it is gone |
 | Service ends | 30 s after the last client disconnected |
 | Leftovers | Edge runs in a Job Object (kill on close); on start, `msedge.exe` with the service's profile folder is ended |
 | Log | `%LOCALAPPDATA%\SnowMcpData\logs\service-<date>.log`: operation, method, path without query, status, duration |
 
-Until the Manager's Connection page exists, the instance comes from `%APPDATA%\SnowMcp\settings.json`:
+The instance comes from `%APPDATA%\SnowMcp\settings.json`; the Manager's Connection page writes it, or edit it by hand:
 
 ```json
 { "instanceUrl": "https://snow.example.local", "portalPath": "sp" }
@@ -141,6 +142,25 @@ snow-mcp.exe approval-demo   # "Sample item" for "Max Muster"; prints Approved. 
 ```
 
 `testing.approvalSeconds` in `settings.json` shortens the 2 minutes for tests.
+
+## Connection page
+
+The Manager page `Connection` (`SnowMcp.Manager.Core/ViewModels/ConnectionPageViewModel.cs`) sets the instance and
+controls the session service:
+
+- `Connect & load catalog` checks the URL and portal path with the service's own rules (`SnowSettings.ParseInstance`,
+  `IsPortalPath`), writes only `instanceUrl` and `portalPath` into `settings.json` (`Settings/SettingsWriter.cs` with
+  `JsoncEditor`: comments, order and other keys stay; a broken file is not touched), tests the sign-in and loads
+  catalogs and top-level categories. A new instance host empties the catalog cache; permission rules stay.
+- `Test connection` reads `/api/now/ui/user/current_user` (`SessionPaths.CurrentUser`, as `check`). The user's display
+  name is shown on the page only; it is never logged or written.
+- The status pill and rows come from the pipe `status` request, every 5 s while the page is shown; a status request
+  never starts the service (`ISessionControl` on `SessionSnowApi`).
+- `Sign in again` sends `stopEdge` and tests again; Edge starts with the stored session.
+- `Sign out & forget session` sends `forgetSession`: the service deletes its Edge profile, so the cookies of Snow MCP
+  are gone and the next call signs in from scratch (MFA may ask once). It does not end the session on the ServiceNow
+  server (there is no `/api/` logout; it expires there), and it does not touch the user's normal Edge profile, the
+  Windows or company account, the catalog cache, the log, `permissions.json` or `settings.json`.
 
 ## Workflows
 
