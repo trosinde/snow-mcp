@@ -1,0 +1,44 @@
+<Window x:Class="SnowMcp.Manager.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="clr-namespace:SnowMcp.Manager.Core.ViewModels;assembly=SnowMcp.Manager.Core"
+        xmlns:views="clr-namespace:SnowMcp.Manager.Views"
+        Title="{Binding Title}" Width="1280" Height="820" MinWidth="960" MinHeight="600"
+        Background="{StaticResource WindowBg}" FontFamily="{StaticResource UiFont}" Foreground="{StaticResource Text}"
+        WindowStartupLocation="CenterScreen">
+    <Window.Resources>
+        <DataTemplate DataType="{x:Type vm:CatalogPageViewModel}">
+            <views:CatalogPermissionsView />
+        </DataTemplate>
+    </Window.Resources>
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="232" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+
+        <!-- Navigation -->
+        <DockPanel Margin="14,18,14,14">
+            <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="6,0,0,22">
+                <Image x:Name="Glyph" Width="24" Height="24" Margin="0,0,10,0" />
+                <TextBlock Text="Snow MCP" FontSize="16" FontWeight="Bold" VerticalAlignment="Center" />
+            </StackPanel>
+            <TextBlock DockPanel.Dock="Bottom" Text="{Binding FooterVersion, Mode=OneTime}" Style="{StaticResource Muted}" Margin="6,0" />
+            <ListBox ItemsSource="{Binding NavItems}" SelectedItem="{Binding Current}" BorderThickness="0" Background="Transparent"
+                     ItemContainerStyle="{StaticResource NavItem}">
+                <ListBox.ItemTemplate>
+                    <DataTemplate>
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock FontFamily="{StaticResource IconFont}" FontSize="16" Margin="0,0,12,0" VerticalAlignment="Center" Text="&#xEA18;" />
+                            <TextBlock Text="{Binding Title}" FontSize="14" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+        </DockPanel>
+
+        <Border Grid.Column="1" Background="{StaticResource ContentBg}" BorderBrush="{StaticResource CardBorder}" BorderThickness="1,0,0,0">
+            <ContentControl Content="{Binding Page}" Focusable="False" />
+        </Border>
+    </Grid>
+</Window>

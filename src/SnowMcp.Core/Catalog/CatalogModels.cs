@@ -4,7 +4,11 @@ public sealed record Ref(string SysId, string? Title);
 
 public sealed record CatalogInfo(string SysId, string? Title, string? Description);
 
-public sealed record CategoryInfo(string SysId, string? Title, string? Description, string? ParentId, string? CatalogId, IReadOnlyList<Ref> Subcategories);
+public sealed record CategoryInfo(string SysId, string? Title, string? Description, string? ParentId, string? CatalogId, IReadOnlyList<Ref> Subcategories)
+{
+    /// <summary>Number of items as ServiceNow reports it (<c>count</c>), when it does.</summary>
+    public int? ItemCount { get; init; }
+}
 
 public sealed record ItemSummary(string SysId, string? Name, string? ShortDescription, IReadOnlyList<Ref> Catalogs, IReadOnlyList<Ref> Categories, string? Price);
 

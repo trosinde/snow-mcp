@@ -1,13 +1,12 @@
 using SnowMcp.Core.Catalog;
-using SnowMcp.Core.Session;
 
-namespace SnowMcp.Server;
+namespace SnowMcp.Core.Session;
 
 /// <summary>
 /// <see cref="ISnowApi"/> over the session pipe (design D2): connects on the first call, keeps the connection for the
 /// life of the MCP server and reconnects once when the pipe broke (for example after the service restarted).
 /// </summary>
-internal sealed class SessionSnowApi(IPipeConnector connector, IServiceStarter starter, TimeProvider time) : ISnowApi, IAsyncDisposable
+public sealed class SessionSnowApi(IPipeConnector connector, IServiceStarter starter, TimeProvider time) : ISnowApi, IAsyncDisposable
 {
     private readonly SemaphoreSlim _gate = new(1, 1);
     private SessionClient? _client;

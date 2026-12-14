@@ -54,8 +54,9 @@ Blocked SHALL make Order Blocked whatever the Order rules say.
 - **THEN** the item resolves to Read Blocked and Order Blocked
 
 ### Requirement: Reason of a result
-Each resolved value SHALL carry its reason as a sentence: `Default`, `Set on the item`,
-`Inherited from the category <title>` or `Inherited from the catalog <title>`.
+Each resolved value SHALL carry its reason as a sentence: `Default`, `Set on the item`, `Set on the category`,
+`Set on the catalog`, `Inherited from the category <title>`, `Inherited from the catalog <title>` or
+`Place in the catalog unknown`.
 
 #### Scenario: Reason for the approval window
 - **WHEN** an item resolves to Ask through its category Software
@@ -75,9 +76,18 @@ item `snow_get_item` SHALL answer `Catalog item <sys_id> not found or not visibl
 - **WHEN** the category HR cases has Read Blocked
 - **THEN** neither HR cases nor its subcategories nor its items appear in `snow_list_categories`
 
+### Requirement: Blocked entries cannot be browsed
+`snow_list_categories` for a category that resolves to Read Blocked SHALL answer
+`Category <sys_id> not found or not visible to you.`, for such a catalog `Catalog <sys_id> not found or not visible to you.`
+
+#### Scenario: Subcategory of a blocked category
+- **WHEN** Hardware has Read Blocked and the assistant browses its subcategory Laptops
+- **THEN** the answer is `Category <sys_id of Laptops> not found or not visible to you.`
+
 ### Requirement: Unknown place fails closed
 When the server cannot place an item's category in the tree (its parent chain is unknown even after loading the
-category once) and any category has Read Blocked, the item SHALL be treated as Read Blocked.
+category once), the item has no own Read rule and any category has Read Blocked, the item SHALL be treated as Read
+Blocked. Without a known place only the item's own Order rule applies, at most Ask.
 
 #### Scenario: Unplaced item hidden
 - **WHEN** a search hit is in a category whose parent is unknown and some category has Read Blocked

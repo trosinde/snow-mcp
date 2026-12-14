@@ -1,6 +1,5 @@
 using System.IO.Pipelines;
 using SnowMcp.Core.Session;
-using SnowMcp.Server;
 
 namespace SnowMcp.Tests;
 

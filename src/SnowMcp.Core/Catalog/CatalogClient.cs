@@ -103,7 +103,10 @@ public sealed class CatalogClient(ISnowApi api)
         var parent = c.ValueKind == JsonValueKind.Object && c.TryGetProperty("parent", out var p) ? JsonRead.ToRef(p)?.SysId : null;
         var catalog = c.ValueKind == JsonValueKind.Object && c.TryGetProperty("sc_catalog", out var sc) ? JsonRead.ToRef(sc)?.SysId : null;
         return new CategoryInfo(id, JsonRead.Str(c, "title"), JsonRead.Str(c, "description"), parent, catalog ?? catalogId,
-            JsonRead.Refs(c, "subcategories"));
+            JsonRead.Refs(c, "subcategories"))
+        {
+            ItemCount = JsonRead.Int(JsonRead.Str(c, "count")),
+        };
     }
 
     private static ItemSummary? ToItem(JsonElement i) =>

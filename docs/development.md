@@ -93,6 +93,44 @@ Until the MCP client page exists, register the server by hand, for example in Cl
 claude mcp add servicenow -- "C:\path\to\snow-mcp.exe" --stdio
 ```
 
+## Permissions and approvals
+
+Rules live in `%APPDATA%\SnowMcp\permissions.json` (next to `settings.json`), written only by the Manager page
+"Catalog & permissions" and read by every server on each tool call (`SnowMcp.Core/Permissions`).
+
+```json
+{
+  "catalogs":   { "<sys_id>": { "read": "Blocked" } },
+  "categories": { "<sys_id>": { "read": "Allowed", "order": "Ask" } },
+  "items":      { "<sys_id>": { "order": "Allowed" } },
+  "peopleLookup": "Allowed",
+  "approvals": "Allowed"
+}
+```
+
+- Read is `Allowed` or `Blocked` on catalog, category and item; Order is `Blocked` or `Ask` on a category and
+  `Blocked`, `Ask` or `Allowed` on an item. Default: Read Allowed, Order Blocked.
+- The deepest level that is set wins (item, then the category chain up to the top, then the catalog). An item in
+  several categories gets the strictest path. Read Blocked also blocks Order.
+- The place of an item comes from the catalog cache and the call results (`CatalogTree`). Unknown place: if any
+  category has Read Blocked and the item has no own Read rule, the item is hidden (fail closed).
+- Hidden entries are left out of every answer; a hidden item or category is reported as not found.
+- A damaged file blocks every tool call with a message that names the file.
+
+Orders that resolve to Ask go to the Manager over the per-user pipe `SnowMcp.Manager.<SID>` (JSON lines:
+`register`, `approve-request`, `approve-cancel`, `approve-response`, `show`; `SnowMcp.Core/Approval`,
+`SnowMcp.Manager.Core/Approval`). The server never starts the Manager. No answer within 2 minutes denies; closing
+the window denies; there is no "Always allow".
+
+Try the approval window without ordering anything:
+
+```powershell
+SnowMcp.Manager.exe          # one instance per user; a second start only shows the window
+snow-mcp.exe approval-demo   # "Sample item" for "Max Muster"; prints Approved. (exit 0) or the outcome (exit 1)
+```
+
+`testing.approvalSeconds` in `settings.json` shortens the 2 minutes for tests.
+
 ## Workflows
 
 | Workflow | Trigger | Jobs and result |
@@ -130,8 +168,9 @@ store, no PFX is written to disk.
 
 ```text
 src/
-  SnowMcp.Core/           settings, session protocol and handler (Session/), Edge driver over CDP (Edge/) (net10.0)
-  SnowMcp.Server/         snow-mcp.exe: session service, check command, later the MCP server "servicenow" (net10.0)
+  SnowMcp.Core/           settings, session (Session/), Edge driver (Edge/), catalog (Catalog/), tools (Tools/),
+                          rules (Permissions/), approval gate (Approval/) (net10.0)
+  SnowMcp.Server/         snow-mcp.exe: MCP server "servicenow", session service, check, approval-demo (net10.0)
   SnowMcp.Manager.Core/   view models and services of the Manager (net10.0, testable)
   SnowMcp.Manager/        WPF tray app SnowMcp.Manager.exe (net10.0-windows)
 tests/
