@@ -70,7 +70,7 @@ What stays the same on an update:
 1. Close the AI clients and exit the Manager (tray menu “Exit”). The session service ends by itself 30 seconds later and closes its Edge.
 2. “Settings” → “Apps” → “Installed apps” → “Snow MCP Manager” → “Uninstall”.
 
-Uninstalling needs no admin rights. It removes the program folder `%LOCALAPPDATA%\SnowMcp\` with Manager, server and this manual, and the Start menu entry.
+Uninstalling needs no admin rights. It removes the program folder `%LOCALAPPDATA%\SnowMcp\` with Manager, server and this manual, the Start menu entry and “Start with Windows”.
 
 **Kept** are your settings and rules in `%APPDATA%\SnowMcp\` and the data in `%LOCALAPPDATA%\SnowMcpData\` (Edge profile with the stored sign-in, catalog cache, log). A later installation finds everything again.
 

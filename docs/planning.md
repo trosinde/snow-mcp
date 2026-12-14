@@ -20,7 +20,7 @@ Snow MCP follows the same frame as the other MCP servers (AzDO, SonarQube, Polar
 | 1 ✓ | Repository frame: OpenSpec change `setup-repository` – done (PRs #2–#4, setup applied, signing certificate in `build/signing/SnowMcp.cer`, change archived) | – |
 | 2 ✓ | Architecture decision from spike 2 (done: pipe service); approvals tool from spike 3 (done) | 1 |
 | 3 ✓ | Concept document: architecture and open points decided (PR #5) | 2 |
-| **4** | **Feature changes in OpenSpec** – pipe service and Edge lifecycle done (`add-session-service`, PR #7); catalog read and search done (`add-catalog-read`, PR #10, MCP server `--stdio`); permissions, approval window and Manager shell done (`add-catalog-permissions`, PR #13); ordering, own requests and people lookup done (`add-ordering-and-requests`, PR #16); approvals tool (`add-pending-approvals`); Connection page with forget session (`add-connection-page`, PR #28); Log page and JSON-line tool call log implemented (`add-log-page`, PR #27, final manual test pending); MCP clients page copied 1:1 from AzDO-mcp #7 (`add-client-setup`, PR #26); next: release and packaging | 3 + repository frame |
+| **4** | **Feature changes in OpenSpec** – pipe service and Edge lifecycle done (`add-session-service`, PR #7); catalog read and search done (`add-catalog-read`, PR #10, MCP server `--stdio`); permissions, approval window and Manager shell done (`add-catalog-permissions`, PR #13); ordering, own requests and people lookup done (`add-ordering-and-requests`, PR #16); approvals tool (`add-pending-approvals`); Connection page with forget session (`add-connection-page`, PR #28); Log page and JSON-line tool call log implemented (`add-log-page`, PR #27, final manual test pending); MCP clients page copied 1:1 from AzDO-mcp #7 (`add-client-setup`, PR #26); release and packaging done (`add-packaging`); tray aligned with the MCP family (`align-tray`) | 3 + repository frame |
 | 5 | Implementation | 4 |
 
 Names: repo `trosinde/snow-mcp`, server `snow-mcp.exe`, Manager `SnowMcp.Manager.exe`, MCP server name `servicenow`.
@@ -28,6 +28,12 @@ Names: repo `trosinde/snow-mcp`, server `snow-mcp.exe`, Manager `SnowMcp.Manager
 Spike 1 (browser session reaches the REST APIs) is done: [docs/spikes/01-browser-session-access.md](spikes/01-browser-session-access.md).
 
 ## Decided
+
+### Tray (14.12.2026)
+- Tray icon and menu as in every MCP server of the family (reference SonarQube MCP): four icon states, click opens the menu, double-click the window.
+- Snow-specific entries: the instance with its sign-in state, "ServiceNow approvals (N) ↗" (own and delegated, read hourly, link to the portal's approval list), "Sign in again".
+- "Stop all server instances" is built for Snow too: a marker file in the data folder, checked by every server at each call.
+- "Start with Windows", on after setup; without a running Manager every "Ask" order fails.
 
 ### Sign-in
 - Fully automatic from the user's Edge session. No sign-in dialog, no copying of cookies or tokens.
@@ -131,6 +137,7 @@ Tray icon: petrol rounded square with a snowflake and a mint dot, so it differs 
   - Approvals on the real instance: `snow_list_my_approvals` with one own and one delegated approval (checks the direction of `sys_user_delegate`: the user is `delegate`), item details and form values shown, `since` with today's date (checks that `sys_created_on` literals compare in UTC), the link opens the approval with Approve and Reject.
   - Connection page: connect to the real instance from the page (comments in `settings.json` kept), `Test connection` shows the user's name (`user_display_name` present), `Sign in again`, `Sign out & forget session` (profile folder gone, next call signs in, note whether the MFA window appeared), pill while the confirmation window is shown.
   - Log page shows the order, the denied and the timed-out call with rule; REQ link opens.
+  - Tray (`align-tray`): icon states (signed in, waiting for confirmation, open approval window, stopped), menu click and double-click, "ServiceNow approvals (N)" matches the portal and the link opens the approval list (`?id=approvals`), "Stop all server instances" denies a call, "Start with Windows" after setup and after a Windows restart.
   - MCP clients page: one client per tool set up from the page (Claude Desktop or Claude Code, Copilot CLI or VS Code, OpenCode): backup file next to the client file, dialog "Added", status "set up"; after the client restart the test question "Do I have pending approvals in ServiceNow?" is answered. Look of the three cards, CLI | Desktop toggle, Windows | WSL, "Show prompt"/"Hide prompt", "Copy prompt". Owner reads the "MCP clients" section in `docs/development.md`.
   - Installation and update: `SnowMcp-win-Setup.exe` of v0.1.1 installs without UAC to `%LOCALAPPDATA%\SnowMcp\current\` with Start menu "Snow MCP Manager"; the portable ZIP shows "Portable" in the footer; with `%APPDATA%\SnowMcp\update.json` = `{ "source": "github:trosinde/snow-mcp" }` the footer shows the update status, "Update now" applies the next release, no Edge or `snow-mcp.exe` is left running and clients reconnect.
   - Features: sign-in, search, read, open in ServiceNow, one approved order, pending approvals.

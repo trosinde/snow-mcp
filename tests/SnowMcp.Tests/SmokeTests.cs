@@ -18,11 +18,7 @@ public class SmokeTests
     }
 
     [Fact]
-    public void Tray_tooltip_names_product_and_version()
-    {
-        Assert.Equal($"Snow MCP Manager {ProductInfo.Version}", TrayText.Tooltip);
-        Assert.DoesNotContain('+', ProductInfo.Version);
-    }
+    public void Product_version_has_no_build_metadata() => Assert.DoesNotContain('+', ProductInfo.Version);
 
     /// <summary>All four pages in the order of App.xaml.cs.</summary>
     private static MainViewModel Window(ConnectionFixture f, ClientsViewModel clients, string startKey)
@@ -43,7 +39,8 @@ public class SmokeTests
         Assert.Equal("Snow MCP Manager", MainViewModel.Title);
         Assert.Equal(["Connection", "Catalog & permissions", "Log", "MCP clients"], vm.NavItems.Select(n => n.Title));
         Assert.Equal(MainViewModel.CatalogKey, vm.Current.Key);
-        Assert.Equal(("Open", "Exit"), (TrayText.Open, TrayText.Exit));
+        Assert.Equal(("Open manager", "Sign in again", "Start with Windows", "Exit"),
+            (TrayText.OpenManager, TrayText.SignInAgain, TrayText.StartWithWindows, TrayText.Exit));
     }
 
     [Fact]

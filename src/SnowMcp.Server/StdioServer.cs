@@ -25,7 +25,9 @@ internal static class StdioServer
         // Approvals for "Ask" orders go to Snow MCP Manager; the gate connects on the first request only.
         await using var approvals = new ApprovalGate(
             new NamedPipeConnector(UserPipes.ManagerPipe(paths)), SnowSettings.Load(paths.SettingsFile).Timing.Approval, version: ProductInfo.Version);
-        var executor = new ToolExecutor(() => SnowSettings.Load(paths.SettingsFile), api, cache, log, permissions.Load, approvals: approvals);
+        var pause = PauseSwitch.For(paths);
+        var executor = new ToolExecutor(() => SnowSettings.Load(paths.SettingsFile), api, cache, log, permissions.Load, approvals: approvals,
+            paused: () => pause.IsPaused);
 
         if (SnowSettings.Load(paths.SettingsFile).Instance is null)
         {

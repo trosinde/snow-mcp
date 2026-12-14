@@ -84,6 +84,15 @@ public sealed class MainViewModel : ObservableObject
         }
     }
 
+    /// <summary>Switches to the page with this key (tray menu, balloons); unknown keys are ignored.</summary>
+    public void Navigate(string key)
+    {
+        if (NavItems.FirstOrDefault(n => n.Key == key) is { } item)
+        {
+            Current = item;
+        }
+    }
+
     /// <summary>Set by the window: resolves unsaved permission rules before the catalog page is left.</summary>
     public Func<bool>? CanLeaveCatalog { get; set; }
 
