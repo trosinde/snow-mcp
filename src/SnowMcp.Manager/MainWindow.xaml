@@ -18,6 +18,9 @@
         <DataTemplate DataType="{x:Type vm:LogPageViewModel}">
             <views:LogView />
         </DataTemplate>
+        <DataTemplate DataType="{x:Type vm:ClientsViewModel}">
+            <views:ClientsView />
+        </DataTemplate>
     </Window.Resources>
     <Grid>
         <Grid.ColumnDefinitions>

@@ -27,8 +27,12 @@
     <SolidColorBrush x:Key="OkDot" Color="#1F9D57" />
     <SolidColorBrush x:Key="NeutralBg" Color="#F0F0F0" />
     <SolidColorBrush x:Key="NeutralFg" Color="#4D4D4D" />
+    <!-- Used by the MCP clients page (values from AzDO MCP). -->
+    <SolidColorBrush x:Key="RowBorder" Color="#F0F0F0" />
+    <SolidColorBrush x:Key="SubRowBg" Color="#FAFAFA" />
 
     <FontFamily x:Key="UiFont">Segoe UI Variable Text, Segoe UI</FontFamily>
+    <FontFamily x:Key="MonoFont">Cascadia Mono, Consolas</FontFamily>
     <FontFamily x:Key="IconFont">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
 
     <BooleanToVisibilityConverter x:Key="BoolToVis" />
@@ -58,6 +62,21 @@
         <Setter Property="FontSize" Value="13" />
         <Setter Property="Foreground" Value="{StaticResource TextMuted}" />
         <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+
+    <Style x:Key="H2" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="15" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="{StaticResource Text}" />
+    </Style>
+
+    <Style x:Key="Hint" TargetType="TextBlock" BasedOn="{StaticResource Muted}">
+        <Setter Property="FontSize" Value="12" />
+    </Style>
+
+    <Style x:Key="Mono" TargetType="TextBlock">
+        <Setter Property="FontFamily" Value="{StaticResource MonoFont}" />
+        <Setter Property="FontSize" Value="12.5" />
     </Style>
 
     <Style x:Key="TableHeader" TargetType="TextBlock">
