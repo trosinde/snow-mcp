@@ -125,7 +125,7 @@ public sealed class McpProcessTests : IDisposable
         await _server.StandardInput.WriteLineAsync("""{"jsonrpc":"2.0","method":"notifications/initialized"}""");
 
         var list = await RequestAsync(2, "tools/list", null);
-        Assert.Equal(3, list["result"]!["tools"]!.AsArray().Count);
+        Assert.Equal(7, list["result"]!["tools"]!.AsArray().Count);
 
         var search = ToolResult(await RequestAsync(3, "tools/call", new JsonObject
         {
