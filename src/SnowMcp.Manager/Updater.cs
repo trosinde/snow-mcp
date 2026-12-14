@@ -1,4 +1,5 @@
 using SnowMcp.Core;
+using SnowMcp.Manager.Core.Clients;
 using SnowMcp.Manager.Core.Mvvm;
 using SnowMcp.Manager.Core.Platform;
 using SnowMcp.Manager.Core.Updates;
@@ -53,24 +54,15 @@ public sealed class VelopackUpdateBackend : IUpdateBackend
 
 public static class Updater
 {
-    /// <summary>True when Velopack installed this copy (not the portable zip, not a developer build).</summary>
-    public static bool IsInstalledByVelopack()
+    /// <summary>
+    /// Update service from update.json; the check at start runs in the background. Installed or portable comes from
+    /// <see cref="ManagerEnvironment.IsInstalled"/> (the same answer the MCP clients page uses): only a Manager running
+    /// from <c>%LOCALAPPDATA%\SnowMcp\current</c> updates; the portable zip and developer builds do not.
+    /// </summary>
+    public static FooterViewModel CreateFooter(AppPaths paths, ManagerEnvironment env, IDialogs dialogs, IUiDispatcher dispatcher)
     {
-        try
-        {
-            var m = new UpdateManager("https://localhost.invalid/");
-            return m.IsInstalled && !m.IsPortable;
-        }
-        catch (Exception)
-        {
-            return false;
-        }
-    }
-
-    /// <summary>Update service from update.json; the check at start runs in the background.</summary>
-    public static FooterViewModel CreateFooter(AppPaths paths, IDialogs dialogs, IUiDispatcher dispatcher)
-    {
-        var installed = IsInstalledByVelopack();
+        ArgumentNullException.ThrowIfNull(env);
+        var installed = env.IsInstalled;
         var settings = UpdateSettings.Load(paths);
         var updates = new UpdateService(installed ? VelopackUpdateBackend.Create(settings) : null, installed);
         var footer = new FooterViewModel(updates, dialogs, dispatcher);

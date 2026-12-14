@@ -37,9 +37,9 @@ request that publish, `vpk pack` and the signature check work on Windows, before
 ### D3 Update service in Manager.Core, Velopack only in the WPF project
 `UpdateService` (states and footer texts), `IUpdateBackend`, `UpdateSettings` and `FooterViewModel` live in
 `SnowMcp.Manager.Core` (no package, Linux-testable). `VelopackUpdateBackend` and `Updater` live in
-`SnowMcp.Manager`, the only project that references `Velopack`. Portable detection is Velopack's own
-(`UpdateManager.IsInstalled && !IsPortable`); a developer build counts as portable. The client page's
-`ManagerEnvironment.IsInstalled` (folder comparison) gives the same answer for an installed copy.
+`SnowMcp.Manager`, the only project that references `Velopack`. Portable detection reuses the client page's `ManagerEnvironment.IsInstalled` (the Manager runs from
+`%LOCALAPPDATA%\SnowMcp\current`), so footer and client configs never disagree; the portable ZIP and a developer
+build count as portable.
 
 ### D4 Update source in `%APPDATA%\SnowMcp\update.json`
 Same file and fields as AzDO (`source`: https URL, local or UNC folder, or `github:owner/repo`; `checkOnStart`,
