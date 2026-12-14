@@ -101,7 +101,7 @@ Design canvas: [Snow MCP Manager – UI](https://claude.ai/artifact/HZcEH5N6RgVj
 Tray icon: petrol rounded square with a snowflake and a mint dot, so it differs from the other servers in the tray.
 
 ### Frame taken over from the other servers
-- Installation per user without admin rights (Velopack) plus ZIP; update source and footer "Update available" as in AzDO MCP. Status: implemented in `add-packaging` (`build/Build-Release.ps1`, release workflow on tag `v*.*.*`, update source in `%APPDATA%\SnowMcp\update.json`); first release v0.1.0 by the owner; the manual follows in its own change.
+- Installation per user without admin rights (Velopack) plus ZIP; update source and footer "Update available" as in AzDO MCP. Status: implemented in `add-packaging` (`build/Build-Release.ps1`, release workflow on tag `v*.*.*`, update source in `%APPDATA%\SnowMcp\update.json`); released v0.1.0 and v0.1.1 (2026-12-14); the user manual (`add-user-docs`) ships since v0.1.1.
 - Program folder `%LOCALAPPDATA%\SnowMcp\`, data folder `%LOCALAPPDATA%\SnowMcpData\` (log, cache), settings in `%APPDATA%\SnowMcp\`, as decided for Outlook MCP (decision 0020 there).
 - Log page with every tool call, its rule and the result (Allowed, asked, denied, timed out).
 - Log page (`add-log-page`, owner decisions 2026-12-14): the item name is shown only in the call details, not as a
@@ -132,6 +132,7 @@ Tray icon: petrol rounded square with a snowflake and a mint dot, so it differs 
   - Connection page: connect to the real instance from the page (comments in `settings.json` kept), `Test connection` shows the user's name (`user_display_name` present), `Sign in again`, `Sign out & forget session` (profile folder gone, next call signs in, note whether the MFA window appeared), pill while the confirmation window is shown.
   - Log page shows the order, the denied and the timed-out call with rule; REQ link opens.
   - MCP clients page: one client per tool set up from the page (Claude Desktop or Claude Code, Copilot CLI or VS Code, OpenCode): backup file next to the client file, dialog "Added", status "set up"; after the client restart the test question "Do I have pending approvals in ServiceNow?" is answered. Look of the three cards, CLI | Desktop toggle, Windows | WSL, "Show prompt"/"Hide prompt", "Copy prompt". Owner reads the "MCP clients" section in `docs/development.md`.
+  - Installation and update: `SnowMcp-win-Setup.exe` of v0.1.1 installs without UAC to `%LOCALAPPDATA%\SnowMcp\current\` with Start menu "Snow MCP Manager"; the portable ZIP shows "Portable" in the footer; with `%APPDATA%\SnowMcp\update.json` = `{ "source": "github:trosinde/snow-mcp" }` the footer shows the update status, "Update now" applies the next release, no Edge or `snow-mcp.exe` is left running and clients reconnect.
   - Features: sign-in, search, read, open in ServiceNow, one approved order, pending approvals.
 
 ## MCP tools (draft)

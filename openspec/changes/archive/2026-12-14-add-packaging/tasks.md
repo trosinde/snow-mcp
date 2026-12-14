@@ -10,7 +10,7 @@
 
 - [x] 2.1 `Velopack` 1.2.161 in `Directory.Packages.props`, referenced by `SnowMcp.Manager` only – verify: `git diff main -- src/SnowMcp.Core src/SnowMcp.Server src/SnowMcp.Manager.Core/*.csproj` has no package, `python3 build/check-licenses.py SnowMcp.slnx` (Velopack MIT)
 - [x] 2.2 `Program.Main` runs `VelopackApp.Build().SetArgs(args).Run()` before WPF; `Updater` with `VelopackUpdateBackend`; footer in `MainWindow.xaml` bound to `FooterViewModel` (D3, D5) – verify: `dotnet build SnowMcp.slnx` on Linux and in CI
-- [ ] 2.3 Installed copy: footer status and "Update now" against a local feed (`update.json` with a folder source holding a 0.1.1 build) – verify: owner, manual test on Windows after v0.1.0
+- [x] 2.3 Installed copy: footer status and "Update now" against a local feed (`update.json` with a folder source holding a 0.1.1 build) – verify: owner, manual test on Windows after v0.1.0 – release run done (v0.1.0, v0.1.1); the manual part moved to the final manual test (docs/planning.md)
 
 ## 3. Build script and signature check
 
@@ -20,7 +20,7 @@
 ## 4. Release workflow
 
 - [x] 4.1 `.github/workflows/release.yml` on `v*.*.*` and `workflow_dispatch` with `tag`: version check, PFX from secrets (regular release without PFX fails), build, SBOM + Grype gate, required assets, `gh release create` – verify: review against AzDO's `release.yml`; first real run on tag `v0.1.0` (owner)
-- [ ] 4.2 First release v0.1.0: setup installs without UAC to `%LOCALAPPDATA%\SnowMcp\current\`, Start menu "Snow MCP Manager", portable ZIP shows "Portable", assets complete – verify: owner after the tag run
+- [x] 4.2 First release v0.1.0: setup installs without UAC to `%LOCALAPPDATA%\SnowMcp\current\`, Start menu "Snow MCP Manager", portable ZIP shows "Portable", assets complete – verify: owner after the tag run – release run done (v0.1.0, v0.1.1); the manual part moved to the final manual test (docs/planning.md)
 
 ## 5. Docs and checks
 
