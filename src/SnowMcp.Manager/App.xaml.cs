@@ -71,6 +71,7 @@ public partial class App : Application, IDisposable
         _tray = new TrayIcon();
         _tray.OpenRequested += (_, _) => OpenMain();
         _tray.ExitRequested += async (_, _) => await ExitAsync();
+        _main.Footer.DataContext = Updater.CreateFooter(paths, new WpfDialogs(), new WpfDispatcher(Dispatcher));
         OpenMain();
     }
 
