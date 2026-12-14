@@ -11,10 +11,11 @@ namespace SnowMcp.Manager.Core.ViewModels;
 
 /// <summary>
 /// Page "Log" (spec log-page, design D4–D7): the tool calls of the last 30 days, newest first, with filter, search,
-/// call details with links, CSV export and live update. The view drives <see cref="Poll"/> while it is visible; the
-/// view model has no timer of its own.
+/// call details with links, CSV export and live update. The main window calls <see cref="Activate"/> and
+/// <see cref="Deactivate"/>; the view runs <see cref="Poll"/> once a second while <see cref="IsActive"/>. The view
+/// model has no timer of its own.
 /// </summary>
-public sealed class LogPageViewModel : ObservableObject
+public sealed class LogPageViewModel : ObservableObject, IActivatablePage
 {
     public const string PageTitle = "Log";
     public const string EmptyText = "No tool calls in the last 30 days.";
@@ -42,6 +43,7 @@ public sealed class LogPageViewModel : ObservableObject
     private string _searchText = "";
     private LogRow? _selected;
     private string? _status;
+    private bool _active;
     private string? _itemText;
     private string? _itemUrl;
     private string? _requestText;
@@ -149,9 +151,20 @@ public sealed class LogPageViewModel : ObservableObject
         private set => Set(ref _status, value);
     }
 
+    /// <summary>True while the page is shown in the visible main window; only then is the log read.</summary>
+    public bool IsActive
+    {
+        get => _active;
+        private set => Set(ref _active, value);
+    }
+
+    /// <summary>The page was left or the window hidden: stop reading the log.</summary>
+    public void Deactivate() => IsActive = false;
+
     /// <summary>Full reload when the page is shown; drops records older than 30 days.</summary>
     public void Activate()
     {
+        IsActive = true;
         var keep = _selected?.Record;
         _all.Clear();
         _all.AddRange(_reader.ReadAll());

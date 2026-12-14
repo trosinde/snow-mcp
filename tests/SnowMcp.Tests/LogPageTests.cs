@@ -289,12 +289,23 @@ public class MainViewModelTests
     [Fact]
     public void Log_after_catalog_and_page_switches()
     {
-        var log = new LogPageViewModel(new ToolCallLogReader(Path.GetTempPath(), TimeProvider.System), () => SnowSettings.Empty, () => null, null!);
+        var log = new LogPageViewModel(new ToolCallLogReader(Path.Join(Path.GetTempPath(), "snowmcp-none-" + Guid.NewGuid().ToString("N")), TimeProvider.System), () => SnowSettings.Empty, () => null, null!);
         var vm = new MainViewModel(null!, [MainViewModel.CatalogPage(null!), MainViewModel.LogPage(log)], MainViewModel.CatalogKey);
         Assert.Equal(["Catalog & permissions", "Log"], vm.NavItems.Select(n => n.Title));
         Assert.Equal(MainViewModel.CatalogKey, vm.Current.Key);
+        vm.SetWindowVisible(true);
+        Assert.False(log.IsActive);
         vm.Current = vm.NavItems[1];
         Assert.Same(log, vm.Page);
         Assert.Same(log, vm.PageFor(MainViewModel.LogKey));
+        Assert.True(log.IsActive);
+
+        // Hidden window or another page: the log is not read.
+        vm.SetWindowVisible(false);
+        Assert.False(log.IsActive);
+        vm.SetWindowVisible(true);
+        Assert.True(log.IsActive);
+        vm.Current = vm.NavItems[0];
+        Assert.False(log.IsActive);
     }
 }
