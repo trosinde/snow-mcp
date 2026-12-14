@@ -185,10 +185,10 @@ public sealed class TrayTests : IDisposable
     {
         public Dictionary<string, string> Values { get; } = [];
 
-        public string? Get(string name) => Values.GetValueOrDefault(name);
+        public string? ReadValue(string name) => Values.GetValueOrDefault(name);
 
-        public void Set(string name, string value) => Values[name] = value;
+        public void WriteValue(string name, string value) => Values[name] = value;
 
-        public void Delete(string name) => Values.Remove(name);
+        public void DeleteValue(string name) => Values.Remove(name);
     }
 }
