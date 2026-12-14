@@ -4,16 +4,33 @@ namespace SnowMcp.Manager.Core.ViewModels;
 
 public sealed record NavItem(string Key, string Title, string Icon);
 
+/// <summary>One page of the main window: its navigation entry and its view model.</summary>
+public sealed record PageEntry(NavItem Item, object Page);
+
 /// <summary>Main window (spec manager-shell): navigation and the current page.</summary>
 public sealed class MainViewModel : ObservableObject
 {
+    public const string CatalogKey = "catalog";
+
+    private readonly IReadOnlyList<PageEntry> _pages;
     private NavItem _current;
 
     public MainViewModel(CatalogPageViewModel catalog)
+        : this(catalog, [CatalogPage(catalog)], CatalogKey)
     {
+    }
+
+    /// <summary>Main window with the given pages.</summary>
+    /// <param name="catalog">The catalog page, also listed in <paramref name="pages"/>.</param>
+    /// <param name="pages">Pages in navigation order.</param>
+    /// <param name="startKey">Key of the page shown first.</param>
+    public MainViewModel(CatalogPageViewModel catalog, IReadOnlyList<PageEntry> pages, string startKey)
+    {
+        ArgumentNullException.ThrowIfNull(pages);
+        _pages = pages;
+        NavItems = pages.Select(p => p.Item).ToList();
         Catalog = catalog;
-        NavItems = [new NavItem("catalog", "Catalog & permissions", "shield")];
-        _current = NavItems[0];
+        _current = NavItems.FirstOrDefault(n => n.Key == startKey) ?? NavItems[0];
     }
 
     public static string Title => TrayText.WindowTitle;
@@ -22,13 +39,25 @@ public sealed class MainViewModel : ObservableObject
 
     public CatalogPageViewModel Catalog { get; }
 
+    /// <summary>Navigation entry of the catalog page.</summary>
+    public static PageEntry CatalogPage(CatalogPageViewModel catalog) => new(new NavItem(CatalogKey, "Catalog & permissions", "shield"), catalog);
+
     public NavItem Current
     {
         get => _current;
-        set => Set(ref _current, value);
+        set
+        {
+            if (value is not null && Set(ref _current, value))
+            {
+                OnPropertyChanged(nameof(Page));
+            }
+        }
     }
 
-    public object Page => Catalog;
+    public object Page => _pages.First(p => p.Item == Current).Page;
+
+    /// <summary>The page view model with this key, or null.</summary>
+    public object? PageFor(string key) => _pages.FirstOrDefault(p => p.Item.Key == key)?.Page;
 
     public static string FooterVersion => $"Version {SnowMcp.Core.ProductInfo.Version}";
 }

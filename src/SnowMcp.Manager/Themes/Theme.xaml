@@ -19,12 +19,23 @@
     <SolidColorBrush x:Key="ErrFg" Color="#8A1A12" />
     <SolidColorBrush x:Key="ErrBg" Color="#FDE8E6" />
     <SolidColorBrush x:Key="WarnFg" Color="#5C4300" />
+    <SolidColorBrush x:Key="WarnBg" Color="#FFF4CE" />
+    <SolidColorBrush x:Key="WarnDot" Color="#E3B100" />
+    <SolidColorBrush x:Key="ErrDot" Color="#C42B1C" />
+    <SolidColorBrush x:Key="OkFg" Color="#0E5C30" />
+    <SolidColorBrush x:Key="OkBg" Color="#E7F6EE" />
+    <SolidColorBrush x:Key="OkDot" Color="#1F9D57" />
+    <SolidColorBrush x:Key="NeutralBg" Color="#F0F0F0" />
+    <SolidColorBrush x:Key="NeutralFg" Color="#4D4D4D" />
 
     <FontFamily x:Key="UiFont">Segoe UI Variable Text, Segoe UI</FontFamily>
     <FontFamily x:Key="IconFont">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
 
     <BooleanToVisibilityConverter x:Key="BoolToVis" />
     <p:InverseBoolToVisibilityConverter x:Key="InvBoolToVis" />
+    <p:ToneBackgroundConverter x:Key="ToneBg" />
+    <p:ToneForegroundConverter x:Key="ToneFg" />
+    <p:LevelDotConverter x:Key="LevelDot" />
     <p:NullToVisibilityConverter x:Key="NullToVis" />
     <p:IndentConverter x:Key="Indent" />
     <p:InheritedOpacityConverter x:Key="InheritedOpacity" />
