@@ -103,6 +103,72 @@ public class SessionClientTests
         Assert.Equal("Snow MCP session service did not answer within 15 s: no answer to ping", ex.Message);
     }
 
+    [Fact]
+    public async Task Requests_on_one_connection_do_not_wait_for_each_other()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var client = await SessionClient.ConnectAsync(
+            new Connector(_ => Connect(r => r.Op == SessionOps.Call ? null : new SessionResponse { Ok = true, State = "SigningIn" })),
+            new Starter(), TimeProvider.System, ct);
+        using var cancel = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        var call = client.SendAsync(new SessionRequest { Op = SessionOps.Call, Method = "GET", Path = "/api/x" }, cancel.Token);
+
+        var status = await client.SendAsync(new SessionRequest { Op = SessionOps.Status }, ct).WaitAsync(TimeSpan.FromSeconds(5), ct);
+
+        Assert.Equal("SigningIn", status.State);
+        Assert.False(call.IsCompleted);
+        await cancel.CancelAsync();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => call);
+    }
+
+    [Fact]
+    public async Task Status_without_service_returns_null_and_starts_nothing()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var starter = new Starter();
+        var connector = new Connector(_ => null);
+        await using (var api = new SessionSnowApi(connector, starter, TimeProvider.System))
+        {
+            Assert.Null(await api.StatusAsync(ct));
+            Assert.Null(await api.StatusAsync(ct));
+        }
+
+        Assert.Equal(0, starter.Starts);
+        Assert.Equal(2, connector.Attempts);
+
+        // A running service answers, and its connection is kept for the next status.
+        var running = new Connector(_ => Connect(_ => new SessionResponse { Ok = true, State = "Running", Clients = 2, Host = "snow.example.local" }));
+        await using var api2 = new SessionSnowApi(running, starter, TimeProvider.System);
+        Assert.Equal(new SessionStatus("Running", 2, "snow.example.local"), await api2.StatusAsync(ct));
+        Assert.Equal(new SessionStatus("Running", 2, "snow.example.local"), await api2.StatusAsync(ct));
+        Assert.Equal(1, running.Attempts);
+        Assert.Equal(0, starter.Starts);
+    }
+
+    [Fact]
+    public async Task Forget_and_stop_start_the_service()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var ops = new System.Collections.Concurrent.ConcurrentQueue<string>();
+        var starter = new Starter();
+        var connector = new Connector(n => n < 2 ? null : Connect(r =>
+        {
+            ops.Enqueue(r.Op);
+            return r.Op == SessionOps.StopEdge && ops.Count(o => o == SessionOps.StopEdge) > 1
+                ? SessionResponse.Fail(0, "Microsoft Edge not found")
+                : new SessionResponse { Ok = true };
+        }));
+        await using var api = new SessionSnowApi(connector, starter, TimeProvider.System);
+
+        await api.ForgetSessionAsync(ct);
+        await api.StopEdgeAsync(ct);
+        var ex = await Assert.ThrowsAsync<SessionException>(() => api.StopEdgeAsync(ct));
+
+        Assert.Equal("Microsoft Edge not found", ex.Message);
+        Assert.Equal(1, starter.Starts);
+        Assert.Equal([SessionOps.Ping, SessionOps.ForgetSession, SessionOps.StopEdge, SessionOps.StopEdge], ops);
+    }
+
     /// <summary>Real time for delays, but the clock can jump forward.</summary>
     private sealed class SteppingTime : TimeProvider
     {

@@ -14,6 +14,9 @@ public sealed record SnowSettings(Uri? Instance, string PortalPath, SessionTimin
     /// <summary>Instance page Edge opens, e.g. <c>https://snow.example.local/sp</c>.</summary>
     public Uri? PortalUrl => Instance is null ? null : new Uri(Instance, PortalPath);
 
+    /// <summary><c>testing.allowLoopbackHttp</c>: <c>http</c> on loopback is accepted (automated tests only).</summary>
+    public bool AllowLoopbackHttp { get; init; }
+
     public static SnowSettings Load(string path)
     {
         if (!File.Exists(path))
@@ -57,12 +60,13 @@ public sealed record SnowSettings(Uri? Instance, string PortalPath, SessionTimin
             instance = ParseInstance(u.GetString()!, allowLoopbackHttp);
         }
 
-        return new SnowSettings(instance, portal, SessionTiming.Default.With(testing));
+        return new SnowSettings(instance, portal, SessionTiming.Default.With(testing)) { AllowLoopbackHttp = allowLoopbackHttp };
     }
 
     /// <summary>Only <c>https://host[:port]</c> without path, query or user info; <c>http</c> on loopback only in tests.</summary>
-    internal static Uri? ParseInstance(string text, bool allowLoopbackHttp)
+    public static Uri? ParseInstance(string text, bool allowLoopbackHttp)
     {
+        ArgumentNullException.ThrowIfNull(text);
         if (!Uri.TryCreate(text.Trim(), UriKind.Absolute, out var uri))
         {
             return null;
@@ -77,8 +81,9 @@ public sealed record SnowSettings(Uri? Instance, string PortalPath, SessionTimin
         return new Uri(uri.GetLeftPart(UriPartial.Authority) + "/");
     }
 
-    private static bool IsPortalPath(string value) =>
-        value.Length is > 0 and <= 40 && value.All(c => char.IsAsciiLetterOrDigit(c) || c is '_' or '-');
+    /// <summary>1 to 40 letters, digits, <c>-</c> or <c>_</c>.</summary>
+    public static bool IsPortalPath(string value) =>
+        value is not null && value.Length is > 0 and <= 40 && value.All(c => char.IsAsciiLetterOrDigit(c) || c is '_' or '-');
 }
 
 /// <summary>Times of the session service (spec session-service).</summary>
