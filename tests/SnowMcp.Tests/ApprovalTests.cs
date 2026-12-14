@@ -149,7 +149,7 @@ public sealed class ApprovalPathTests : IAsyncDisposable
     {
         _pipe.Listening = false;
         await using var gate = new ApprovalGate(_pipe, TimeSpan.FromMinutes(2));
-        var error = new StringWriter();
+        using var error = new StringWriter();
         Assert.Equal(1, await ApprovalDemo.RunAsync(gate, error, Ct));
         Assert.Equal("Snow MCP Manager is not running – approval not possible.", error.ToString().Trim());
     }
