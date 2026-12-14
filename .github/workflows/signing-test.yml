@@ -1,14 +1,18 @@
 name: Signing test
 
-# Checks code signing without a secret: a throwaway self-signed code signing certificate is created and trusted on
-# this ephemeral runner only. Nothing is published. Until the release build exists (own change), the skeleton's
-# SnowMcp.Manager.exe is signed directly with signtool:
-#   1. the signed executable passes the signature check (status Valid, signer = test certificate)
-#   2. a patched, an unsigned and a foreign-signed executable each fail the check
+# Checks the signed release path without a secret: a throwaway self-signed code signing certificate is
+# created and trusted on this ephemeral runner only. Nothing is published.
+#   1. signed build passes the signature verification (spec "Signed build passes verification")
+#   2. a patched, an unsigned and a foreign-signed own executable fail the verification and name the file
+#      (spec "Tampered executable stops build")
 on:
   pull_request:
     paths:
       - 'src/SnowMcp.Manager/**'
+      - 'Directory.Packages.props'
+      - 'build/Build-Release.ps1'
+      - 'build/Test-ReleaseSignatures.ps1'
+      - '.github/workflows/release.yml'
       - '.github/workflows/signing-test.yml'
       - 'dotnet-tools.json'
   workflow_dispatch:
@@ -28,16 +32,13 @@ jobs:
   signing-test:
     name: Signed build and tamper check (Windows)
     runs-on: windows-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
 
       - uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json
-
-      - name: Build Manager
-        run: dotnet publish src/SnowMcp.Manager -c Release -r win-x64 --self-contained -o artifacts/pack
 
       - name: Create and trust test certificates (runner only)
         shell: pwsh
@@ -56,55 +57,60 @@ jobs:
           "RELEASE_THUMBPRINT=$($release.Thumbprint)" | Out-File $env:GITHUB_ENV -Append -Encoding utf8
           "FOREIGN_THUMBPRINT=$($foreign.Thumbprint)" | Out-File $env:GITHUB_ENV -Append -Encoding utf8
 
-      - name: Sign, verify and tamper check
+      - name: Signed build (must pass)
+        shell: pwsh
+        run: |
+          ./build/Build-Release.ps1 -Version 0.0.1-signingtest -CertificateThumbprint $env:RELEASE_THUMBPRINT `
+            -OutputDir artifacts/release
+
+      - name: Tampered executables (must fail and name the file)
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          $signtool = (Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\*\x64\signtool.exe" |
-            Sort-Object FullName -Descending | Select-Object -First 1).FullName
-          $exe = Resolve-Path artifacts/pack/SnowMcp.Manager.exe
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          $signtool = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\*\x64\signtool.exe" |
+            Sort-Object FullName -Descending | Select-Object -First 1
+          $src = Resolve-Path artifacts/release
+          $zipName = (Get-ChildItem $src -Filter 'SnowMcp-*-portable.zip').Name
 
-          function Test-Signature([string] $Path) {
-            $s = Get-AuthenticodeSignature $Path
-            $name = Split-Path $Path -Leaf
-            if ($s.Status -ne 'Valid') { throw "Signature check failed for ${name}: $($s.Status)" }
-            if ($s.SignerCertificate.Thumbprint -ne $env:RELEASE_THUMBPRINT) {
-              throw "$name is signed, but not by the release certificate ($($s.SignerCertificate.Subject))."
-            }
-          }
+          function Invoke-Case([string] $Name, [string] $Exe, [scriptblock] $Tamper, [string] $Expect) {
+            $dir = Join-Path $env:RUNNER_TEMP "case-$Name"
+            Remove-Item $dir -Recurse -Force -ErrorAction SilentlyContinue
+            Copy-Item $src $dir -Recurse
+            $zip = [System.IO.Compression.ZipFile]::Open((Join-Path $dir $zipName), 'Update')
+            try {
+              $entry = $zip.GetEntry($Exe)
+              if (-not $entry) { throw "Test setup: $Exe not found in $zipName." }
+              $tmp = Join-Path $env:RUNNER_TEMP $Exe
+              [System.IO.Compression.ZipFileExtensions]::ExtractToFile($entry, $tmp, $true)
+              & $Tamper $tmp
+              $entry.Delete()
+              [void][System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip, $tmp, $Exe)
+            } finally { $zip.Dispose() }
 
-          & $signtool sign /sha1 $env:RELEASE_THUMBPRINT /s My /fd sha256 $exe
-          if ($LASTEXITCODE) { throw 'signtool sign failed' }
-          Test-Signature $exe
-          Write-Host 'Signed SnowMcp.Manager.exe passes the check.'
-
-          function Invoke-Case([string] $Name, [scriptblock] $Tamper, [string] $Expect) {
-            $copy = Join-Path $env:RUNNER_TEMP "case-$Name/SnowMcp.Manager.exe"
-            New-Item -ItemType Directory -Force (Split-Path $copy) | Out-Null
-            Copy-Item $exe $copy -Force
-            & $Tamper $copy
             $failed = $null
-            try { Test-Signature $copy } catch { $failed = $_.Exception.Message }
+            try { ./build/Test-ReleaseSignatures.ps1 -OutputDir $dir -Thumbprint $env:RELEASE_THUMBPRINT }
+            catch { $failed = $_.Exception.Message }
             if (-not $failed) { throw "Case '$Name': verification passed, but it must fail." }
-            if ($failed -notmatch 'SnowMcp\.Manager\.exe' -or $failed -notmatch $Expect) {
+            if ($failed -notmatch [regex]::Escape($Exe) -or $failed -notmatch $Expect) {
               throw "Case '$Name': unexpected message: $failed"
             }
             Write-Host "Case '$Name' failed as expected: $failed"
           }
 
           # Byte patched after signing -> hash mismatch.
-          Invoke-Case 'patched' {
+          Invoke-Case 'patched' 'snow-mcp.exe' {
             param($f) $b = [IO.File]::ReadAllBytes($f); $b[0x200] = $b[0x200] -bxor 0xFF; [IO.File]::WriteAllBytes($f, $b)
           } 'Signature check failed'
           # Signature removed -> NotSigned.
-          Invoke-Case 'unsigned' {
-            param($f) & $signtool remove /s $f; if ($LASTEXITCODE) { throw 'signtool remove failed' }
+          Invoke-Case 'unsigned' 'SnowMcp.Manager.exe' {
+            param($f) & $signtool.FullName remove /s $f; if ($LASTEXITCODE) { throw 'signtool remove failed' }
           } 'Signature check failed'
           # Valid signature, but from another certificate.
-          Invoke-Case 'foreign' {
+          Invoke-Case 'foreign' 'snow-mcp.exe' {
             param($f)
-            & $signtool remove /s $f; if ($LASTEXITCODE) { throw 'signtool remove failed' }
-            & $signtool sign /sha1 $env:FOREIGN_THUMBPRINT /s My /fd sha256 $f; if ($LASTEXITCODE) { throw 'signtool sign failed' }
+            & $signtool.FullName remove /s $f; if ($LASTEXITCODE) { throw 'signtool remove failed' }
+            & $signtool.FullName sign /sha1 $env:FOREIGN_THUMBPRINT /s My /fd sha256 $f; if ($LASTEXITCODE) { throw 'signtool sign failed' }
           } 'not by the release certificate'
 
       - name: Remove test certificates

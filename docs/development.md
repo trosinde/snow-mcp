@@ -215,7 +215,44 @@ Manual runs of the Manager write into your real client files; the backup keeps t
 |---|---|---|
 | [CI](../.github/workflows/ci.yml) | push to `main`, pull request, manual | `Build and test (Windows)`: restore, build (warnings as errors), tests, failed tests as annotations, artifact `test-results-Windows`. `OpenSpec validate`: `openspec validate --all --strict`. Both are required checks for `main`. `Core tests (Linux) and licences`: build and tests on Linux, `build/check-licenses.py`. |
 | [Security](../.github/workflows/security.yml) | push to `main`, pull request, weekly, manual | `CodeQL (C#)` and `SCA (dependencies)`: CycloneDX SBOM of `build/sbom.slnf`, Grype scan, fails on high or critical. Not required by the ruleset. |
-| [Signing test](../.github/workflows/signing-test.yml) | pull request that changes `src/SnowMcp.Manager`, the workflow or `dotnet-tools.json`; manual | signs `SnowMcp.Manager.exe` with a self-signed test certificate (trusted only on the runner) and checks that a patched, an unsigned and a foreign-signed executable fail. Publishes nothing, needs no secret. |
+| [Signing test](../.github/workflows/signing-test.yml) | pull request that changes `src/SnowMcp.Manager`, `Directory.Packages.props`, the release scripts or workflows, or `dotnet-tools.json`; manual | runs `build/Build-Release.ps1` with a self-signed test certificate (trusted only on the runner) and checks that a patched, an unsigned and a foreign-signed executable in the portable ZIP fail `build/Test-ReleaseSignatures.ps1`. Publishes nothing, needs no secret. |
+| [Release](../.github/workflows/release.yml) | tag `v*.*.*`; manual with an existing `tag` | builds, tests, signs with `SIGNING_PFX_BASE64` / `SIGNING_PFX_PASSWORD` (a regular release without them fails), SBOM + Grype (fails on high or critical), GitHub release with all assets. |
+
+## Release
+
+Spec `packaging` (change `add-packaging`). A release is a tag on `main`:
+
+```bash
+git tag v0.1.0 && git push origin v0.1.0     # starts the workflow "Release"
+```
+
+`build/Build-Release.ps1 -Version <x.y.z>` (Windows only; same script locally and in CI) restores, builds, tests,
+publishes `snow-mcp.exe` and `SnowMcp.Manager.exe` self-contained (win-x64) into `artifacts/pack`, signs both
+(`-PfxPath`/`-PfxPassword` or `-CertificateThumbprint`; unsigned with a warning otherwise), zips the portable
+package, runs `vpk pack` (pinned in `dotnet-tools.json`) and checks the signatures with
+`build/Test-ReleaseSignatures.ps1`. Release assets:
+
+| Asset | What |
+|---|---|
+| `SnowMcp-win-Setup.exe` | per-user installer, no UAC: `%LOCALAPPDATA%\SnowMcp\current\`, Start menu "Snow MCP Manager" |
+| `SnowMcp-<version>-portable.zip` | Manager and server without `Update.exe`; footer "Portable", no updates |
+| `SnowMcp-<version>-full.nupkg`, `RELEASES`, `releases.win.json`, `assets.win.json` | Velopack update files |
+| `SnowMcp-<version>-sbom.cdx.json` | CycloneDX SBOM of the release build |
+| `SHA256SUMS.txt` | SHA-256 of every asset |
+
+The installed server path `%LOCALAPPDATA%\SnowMcp\current\snow-mcp.exe` stays the same across updates. Data
+(`%LOCALAPPDATA%\SnowMcpData\`) and settings (`%APPDATA%\SnowMcp\`) are outside the program folder and survive
+updates and uninstall.
+
+Updates: the installed Manager reads `%APPDATA%\SnowMcp\update.json` (no feed is built in) and checks at start:
+
+```json
+{ "source": "github:trosinde/snow-mcp", "checkOnStart": true }
+```
+
+`source` can also be an https folder or a local or UNC folder with the Velopack files. Footer: `Version <v> ·
+Updates: up to date`, `Update available (<v>)` (link, asks with "Update now"), `Updates: not configured`,
+`Updates: error`, or `Portable`. There is no user manual in the release yet (own change).
 
 ## Repository setup
 
@@ -259,6 +296,8 @@ build/
   Test-RepositorySetup.ps1  read-only audit
   check-licenses.py       no GPL/AGPL dependency
   sbom.slnf               shipped projects for the SBOM
+  Build-Release.ps1       release build: test, publish, sign, portable ZIP, Velopack setup
+  Test-ReleaseSignatures.ps1  signature check of the release output
   signing/SnowMcp.cer     public part of the signing certificate
 docs/
   planning.md             scope and decisions (source of truth)

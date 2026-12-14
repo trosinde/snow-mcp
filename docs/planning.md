@@ -101,7 +101,7 @@ Design canvas: [Snow MCP Manager – UI](https://claude.ai/artifact/HZcEH5N6RgVj
 Tray icon: petrol rounded square with a snowflake and a mint dot, so it differs from the other servers in the tray.
 
 ### Frame taken over from the other servers
-- Installation per user without admin rights (Velopack) plus ZIP; update source and footer "Update available" as in AzDO MCP.
+- Installation per user without admin rights (Velopack) plus ZIP; update source and footer "Update available" as in AzDO MCP. Status: implemented in `add-packaging` (`build/Build-Release.ps1`, release workflow on tag `v*.*.*`, update source in `%APPDATA%\SnowMcp\update.json`); first release v0.1.0 by the owner; the manual follows in its own change.
 - Program folder `%LOCALAPPDATA%\SnowMcp\`, data folder `%LOCALAPPDATA%\SnowMcpData\` (log, cache), settings in `%APPDATA%\SnowMcp\`, as decided for Outlook MCP (decision 0020 there).
 - Log page with every tool call, its rule and the result (Allowed, asked, denied, timed out).
 - Log page (`add-log-page`, owner decisions 2026-12-14): the item name is shown only in the call details, not as a

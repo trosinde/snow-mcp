@@ -34,7 +34,14 @@
                 <Image x:Name="Glyph" Width="24" Height="24" Margin="0,0,10,0" />
                 <TextBlock Text="Snow MCP" FontSize="16" FontWeight="Bold" VerticalAlignment="Center" />
             </StackPanel>
-            <TextBlock DockPanel.Dock="Bottom" Text="{Binding FooterVersion, Mode=OneTime}" Style="{StaticResource Muted}" Margin="6,0" />
+            <!-- Footer: version and update status (spec packaging); DataContext is the FooterViewModel set by App. -->
+            <StackPanel x:Name="Footer" DockPanel.Dock="Bottom" Margin="6,0">
+                <TextBlock Text="{Binding Text}" Style="{StaticResource Muted}"
+                           Visibility="{Binding CanUpdate, Converter={StaticResource InvBoolToVis}}" />
+                <Button Style="{StaticResource Link}" Content="{Binding Text}" FontSize="12" HorizontalAlignment="Left"
+                        Command="{Binding UpdateCommand}" ToolTip="Update now"
+                        Visibility="{Binding CanUpdate, Converter={StaticResource BoolToVis}}" />
+            </StackPanel>
             <ListBox ItemsSource="{Binding NavItems}" SelectedItem="{Binding Current}" BorderThickness="0" Background="Transparent"
                      ItemContainerStyle="{StaticResource NavItem}">
                 <ListBox.ItemTemplate>
