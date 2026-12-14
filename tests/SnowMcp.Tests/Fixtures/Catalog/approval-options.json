@@ -1,0 +1,14 @@
+{"result":[
+ {"request_item":{"value":"d0000000000000000000000000000001","display_value":"RITM0010001"},
+  "sc_item_option.item_option_new.question_text":{"value":"Model","display_value":"Model"},
+  "sc_item_option.item_option_new.type":{"value":"5","display_value":"Select Box"},
+  "sc_item_option.value":{"value":"14 inch","display_value":"14 inch"}},
+ {"request_item":{"value":"d0000000000000000000000000000001","display_value":"RITM0010001"},
+  "sc_item_option.item_option_new.question_text":{"value":"Initial password","display_value":"Initial password"},
+  "sc_item_option.item_option_new.type":{"value":"25","display_value":"Masked"},
+  "sc_item_option.value":{"value":"Secret123","display_value":"Secret123"}},
+ {"request_item":{"value":"d0000000000000000000000000000001","display_value":"RITM0010001"},
+  "sc_item_option.item_option_new.question_text":{"value":"Comment","display_value":"Comment"},
+  "sc_item_option.item_option_new.type":{"value":"2","display_value":"Multi Line Text"},
+  "sc_item_option.value":{"value":"","display_value":""}}
+]}

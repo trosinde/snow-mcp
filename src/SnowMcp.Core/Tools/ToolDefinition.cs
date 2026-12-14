@@ -47,6 +47,9 @@ public sealed class ToolInvocation
 
     public CancellationToken CancellationToken { get; init; }
 
+    /// <summary>Clock of the executor, for ages and delegation windows.</summary>
+    public TimeProvider Time { get; init; } = TimeProvider.System;
+
     /// <summary>Set by the handler: <c>sys_id</c> for the log line.</summary>
     public string? LogSysId { get; set; }
 

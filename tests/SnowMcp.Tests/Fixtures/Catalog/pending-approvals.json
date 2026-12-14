@@ -1,0 +1,23 @@
+{"result":[
+ {"sys_id":{"value":"c0000000000000000000000000000001","display_value":"c0000000000000000000000000000001"},
+  "approver":{"value":"b0000000000000000000000000000009","display_value":"Erika Beispiel"},
+  "source_table":{"value":"sc_req_item","display_value":"sc_req_item"},
+  "document_id":{"value":"d0000000000000000000000000000001","display_value":"RITM0010001"},
+  "sysapproval":{"value":"d0000000000000000000000000000001","display_value":"RITM0010001"},
+  "sys_created_on":{"value":"2026-12-10 06:00:00","display_value":"10.12.2026 07:00:00"},
+  "due_date":{"value":"2026-12-15 17:00:00","display_value":"15.12.2026 18:00:00"}},
+ {"sys_id":{"value":"c0000000000000000000000000000002","display_value":"c0000000000000000000000000000002"},
+  "approver":{"value":"a0000000000000000000000000000001","display_value":"Max Muster"},
+  "source_table":{"value":"sc_request","display_value":"sc_request"},
+  "document_id":{"value":"f0000000000000000000000000000001","display_value":"REQ0010001"},
+  "sysapproval":{"value":"f0000000000000000000000000000001","display_value":"REQ0010001"},
+  "sys_created_on":{"value":"2026-12-12 09:00:00","display_value":"12.12.2026 10:00:00"},
+  "due_date":{"value":"","display_value":""}},
+ {"sys_id":{"value":"c0000000000000000000000000000003","display_value":"c0000000000000000000000000000003"},
+  "approver":{"value":"b0000000000000000000000000000009","display_value":"Erika Beispiel"},
+  "source_table":{"value":"change_request","display_value":"change_request"},
+  "document_id":{"value":"d0000000000000000000000000000009","display_value":"CHG0010001"},
+  "sysapproval":{"value":"","display_value":""},
+  "sys_created_on":{"value":"2026-12-13 07:00:00","display_value":"13.12.2026 08:00:00"},
+  "due_date":{"value":"","display_value":""}}
+]}

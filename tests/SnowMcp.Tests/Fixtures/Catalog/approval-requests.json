@@ -1,0 +1,7 @@
+{"result":[
+ {"sys_id":{"value":"f0000000000000000000000000000001","display_value":"f0000000000000000000000000000001"},
+  "number":{"value":"REQ0010001","display_value":"REQ0010001"},
+  "requested_for":{"value":"a0000000000000000000000000000001","display_value":"Max Muster"},
+  "opened_by":{"value":"a0000000000000000000000000000001","display_value":"Max Muster"},
+  "price":{"value":"0","display_value":"$0.00"}}
+]}
