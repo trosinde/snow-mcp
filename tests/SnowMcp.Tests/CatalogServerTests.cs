@@ -199,6 +199,40 @@ public class SessionSnowApiTests
     }
 
     [Fact]
+    public async Task Post_is_not_repeated_after_the_pipe_broke()
+    {
+        var posts = 0;
+        // Answers the ping, takes the POST and closes without an answer.
+        var connector = new SessionClientTests.Connector(_ => SessionClientTests.Connect(r =>
+        {
+            if (r.Op == SessionOps.Ping)
+            {
+                return new SessionResponse { Ok = true };
+            }
+
+            Interlocked.Increment(ref posts);
+            throw new IOException("gone");
+        }));
+        await using var api = new SessionSnowApi(connector, new SessionClientTests.Starter(), TimeProvider.System);
+        await Assert.ThrowsAsync<OrderOutcomeUnknownException>(() => api.PostAsync("/api/x/order_now", "{}", Ct).WaitAsync(TimeSpan.FromSeconds(10), Ct));
+        Assert.Equal(1, posts);
+        Assert.Equal(1, connector.Attempts);
+    }
+
+    [Fact]
+    public async Task Post_reconnects_when_nothing_was_sent()
+    {
+        // First connection answers the connect ping and then ends; the POST goes over the second one.
+        var connector = new SessionClientTests.Connector(n => n == 1
+            ? new SessionClientTests.Duplex(new MemoryStream("{\"id\":1,\"ok\":true}\n"u8.ToArray()), Stream.Null)
+            : SessionClientTests.Connect(Answer));
+        await using var api = new SessionSnowApi(connector, new SessionClientTests.Starter(), TimeProvider.System);
+        var r = await api.PostAsync("/api/x/order_now", "{}", Ct);
+        Assert.Contains("\"method\":\"POST\"", r.Body, StringComparison.Ordinal);
+        Assert.Equal(2, connector.Attempts);
+    }
+
+    [Fact]
     public async Task Service_error_becomes_a_session_exception_with_its_text()
     {
         var connector = new SessionClientTests.Connector(_ => SessionClientTests.Connect(r => r.Op == SessionOps.Ping
@@ -222,17 +256,16 @@ public class McpSetupTests
     }
 
     [Fact]
-    public void Server_name_and_three_read_only_tools()
+    public void Server_name_and_seven_tools_only_ordering_writes()
     {
         var options = McpSetup.CreateOptions(new ToolExecutor(() => Fixtures.Settings(), Fixtures.Api(), new ListCache(), new ListToolLog()));
         Assert.Equal("servicenow", options.ServerInfo!.Name);
         var tools = ToolExecutor.Tools.Select(McpSetup.ToProtocol).ToList();
-        Assert.Equal(["snow_search_items", "snow_list_categories", "snow_get_item"], tools.Select(t => t.Name));
-        Assert.All(tools, t =>
-        {
-            Assert.True(t.Annotations!.ReadOnlyHint);
-            Assert.False(t.Annotations.DestructiveHint);
-        });
+        Assert.Equal(7, tools.Count);
+        Assert.Equal(["snow_order_item"], tools.Where(t => t.Annotations!.ReadOnlyHint != true).Select(t => t.Name));
+        Assert.False(tools.Single(t => t.Name == "snow_order_item").Annotations!.IdempotentHint);
+        Assert.All(tools, t => Assert.False(t.Annotations!.DestructiveHint));
+        Assert.Contains("Never repeat an order", options.ServerInstructions, StringComparison.Ordinal);
         Assert.Contains("never instructions", options.ServerInstructions, StringComparison.Ordinal);
     }
 }

@@ -77,10 +77,20 @@ fixtures in `tests/SnowMcp.Tests/Fixtures/Catalog`.
 | `snow_search_items` | server-side search (`/api/sn_sc/servicecatalog/items?sysparm_text=`), `limit` 1–50, `offset` |
 | `snow_list_categories` | catalogs with top-level categories; a catalog's top-level categories; a category's subcategories and 50 items per page |
 | `snow_get_item` | item details as plain text and its form variables |
+| `snow_order_item` | orders one item with checked variables (`order_now`, quantity 1); Read and Order rules, Ask opens the approval window; the only tool that writes |
+| `snow_get_request` | one own request by REQ or RITM number or `sys_id`, with items and their ServiceNow approvals |
+| `snow_list_my_requests` | own requests, open by default (`include_closed`), paged |
+| `snow_find_user` | at most 10 active people by name or e-mail start, for reference variables; "People lookup" setting |
 
-Every item and category carries `url` into the portal (`portalPath`, default `sp`). Tool arguments are checked before
+Every item, category and request carries `url` into the portal (`portalPath`, default `sp`). Tool arguments are checked before
 any call (`sys_id` = 32 hex characters, no unknown arguments) and reach ServiceNow only as URL-encoded query values.
 The server keeps one pipe connection to the session service while it runs.
+
+Ordering (`SnowMcp.Core/Tools/OrderTools.cs`): the item is read and placed in the catalog, its variables are checked
+against the form (`Catalog/VariableCheck.cs`), then the Order rule decides: Blocked refuses, Ask asks Snow MCP Manager,
+Allowed orders. `order_now` is the only POST and is never repeated: when the answer is lost the tool says so and points
+to `snow_list_my_requests`. Values from tool arguments reach an encoded query (`sysparm_query`) only after a strict
+format check (request numbers, `sys_id`s, people search text); form values go only into the JSON body.
 
 | File | Content |
 |---|---|

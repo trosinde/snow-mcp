@@ -9,6 +9,8 @@ public static class SnowLinks
 
     public static string? Category(SnowSettings settings, string sysId) => Build(settings, "sc_category", sysId);
 
+    public static string? Request(SnowSettings settings, string sysId) => Build(settings, "ticket&table=sc_request", sysId);
+
     private static string? Build(SnowSettings settings, string page, string sysId)
     {
         ArgumentNullException.ThrowIfNull(settings);

@@ -12,4 +12,28 @@ public interface ISnowApi
 {
     /// <param name="pathAndQuery">Path below <c>/api/</c> with an already encoded query.</param>
     Task<SnowApiResponse> GetAsync(string pathAndQuery, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// One POST with a JSON body, never repeated (design D1 of add-ordering-and-requests). Throws
+    /// <see cref="OrderOutcomeUnknownException"/> when the answer was lost after the request was sent.
+    /// </summary>
+    Task<SnowApiResponse> PostAsync(string path, string jsonBody, CancellationToken cancellationToken);
+}
+
+/// <summary>The POST was sent, but its answer was lost: it may have taken effect.</summary>
+public sealed class OrderOutcomeUnknownException : Exception
+{
+    public OrderOutcomeUnknownException()
+    {
+    }
+
+    public OrderOutcomeUnknownException(string message)
+        : base(message)
+    {
+    }
+
+    public OrderOutcomeUnknownException(string message, Exception inner)
+        : base(message, inner)
+    {
+    }
 }

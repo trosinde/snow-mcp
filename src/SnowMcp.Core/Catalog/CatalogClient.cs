@@ -115,16 +115,20 @@ public sealed class CatalogClient(ISnowApi api)
                 JsonRead.Refs(i, "catalogs", "sc_catalogs"), JsonRead.Refs(i, "category", "categories"), JsonRead.Price(i))
             : null;
 
-    private static JsonElement Result(JsonDocument doc) =>
+    internal static JsonElement Result(JsonDocument doc) =>
         doc.RootElement.ValueKind == JsonValueKind.Object && doc.RootElement.TryGetProperty("result", out var r) ? r : default;
 
-    private static List<JsonElement> Results(JsonDocument doc)
+    internal static List<JsonElement> Results(JsonDocument doc)
     {
         var r = Result(doc);
         return r.ValueKind == JsonValueKind.Array ? [.. r.EnumerateArray()] : [];
     }
 
-    private async Task<JsonDocument> GetAsync(string path, string? what, CancellationToken ct, string? notFound = null)
+    private Task<JsonDocument> GetAsync(string path, string? what, CancellationToken ct, string? notFound = null) =>
+        GetJsonAsync(api, path, what, ct, notFound);
+
+    /// <summary>GET with the status and JSON checks every client uses.</summary>
+    internal static async Task<JsonDocument> GetJsonAsync(ISnowApi api, string path, string? what, CancellationToken ct, string? notFound = null)
     {
         var response = await api.GetAsync(path, ct).ConfigureAwait(false);
         if (response.Status == 404 && notFound is not null)

@@ -128,10 +128,13 @@ public class CatalogPermissionToolTests
     }
 
     [Fact]
-    public void Catalog_tools_are_listed_whatever_the_tool_settings()
+    public void People_lookup_setting_hides_only_snow_find_user()
     {
+        Assert.Contains(Executor().VisibleTools(), t => t.Name == "snow_find_user");
         _rules.PeopleLookup = Access.Blocked;
         _rules.Approvals = Access.Blocked;
-        Assert.Equal(3, Executor().VisibleTools().Count);
+        var visible = Executor().VisibleTools().Select(t => t.Name).ToList();
+        Assert.Equal(6, visible.Count);
+        Assert.DoesNotContain("snow_find_user", visible);
     }
 }

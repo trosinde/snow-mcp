@@ -32,6 +32,12 @@ public sealed class ToolInvocation
 
     public required CatalogClient Catalog { get; init; }
 
+    /// <summary>The session path itself, for the order and request clients.</summary>
+    public required ISnowApi Api { get; init; }
+
+    /// <summary>Snow MCP Manager approvals; null where none can be asked (then Ask is refused).</summary>
+    public Approval.IApprovalGate? Approvals { get; init; }
+
     public required ICatalogCacheWriter Cache { get; init; }
 
     public required ReadFilter Filter { get; init; }
@@ -43,6 +49,12 @@ public sealed class ToolInvocation
 
     /// <summary>Set by the handler: <c>sys_id</c> for the log line.</summary>
     public string? LogSysId { get; set; }
+
+    /// <summary>Set by the order handler: outcome for the log line (<c>ordered REQ…</c>, <c>denied</c>, …).</summary>
+    public string? LogDetail { get; set; }
+
+    /// <summary>Set by the order handler: the order rule text for the log line.</summary>
+    public string? LogRule { get; set; }
 }
 
 /// <summary>Answer of a handler: JSON text and the number of results for the log.</summary>
@@ -50,6 +62,9 @@ public sealed record ToolOutput(JsonObject Json, int Results);
 
 public sealed record ToolDefinition(string Name, string Title, string Description, JsonObject InputSchema, Func<ToolInvocation, Task<ToolOutput>> Handler)
 {
+    /// <summary>False only for <c>snow_order_item</c> (design D7 of add-ordering-and-requests).</summary>
+    public bool ReadOnly { get; init; } = true;
+
     public JsonElement InputSchemaElement => JsonSerializer.SerializeToElement(InputSchema);
 
     public IReadOnlyCollection<string> ArgumentNames =>

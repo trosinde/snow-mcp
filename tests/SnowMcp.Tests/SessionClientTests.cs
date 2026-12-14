@@ -13,14 +13,22 @@ public class SessionClientTests
         var server = new Duplex(toServer.Reader.AsStream(), toClient.Writer.AsStream());
         _ = Task.Run(async () =>
         {
-            var reader = new SessionLineReader(server);
-            while (await reader.ReadLineAsync(CancellationToken.None) is { } line)
+            try
             {
-                var request = SessionProtocol.Deserialize<SessionRequest>(line)!;
-                if (answer(request) is { } response)
+                var reader = new SessionLineReader(server);
+                while (await reader.ReadLineAsync(CancellationToken.None) is { } line)
                 {
-                    await SessionProtocol.WriteAsync(server, response with { Id = request.Id }, CancellationToken.None);
+                    var request = SessionProtocol.Deserialize<SessionRequest>(line)!;
+                    if (answer(request) is { } response)
+                    {
+                        await SessionProtocol.WriteAsync(server, response with { Id = request.Id }, CancellationToken.None);
+                    }
                 }
+            }
+            catch (IOException)
+            {
+                // The answer function may end the connection, as a crashed service would.
+                await server.DisposeAsync();
             }
         });
         return new Duplex(toClient.Reader.AsStream(), toServer.Writer.AsStream());

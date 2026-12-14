@@ -26,6 +26,17 @@ internal static class JsonRead
         _ => null,
     };
 
+    /// <summary>The raw value of a field read with <c>sysparm_display_value=all</c> (<c>{value, display_value}</c>).</summary>
+    public static string? Raw(JsonElement obj, string name)
+    {
+        if (obj.ValueKind != JsonValueKind.Object || !obj.TryGetProperty(name, out var v))
+        {
+            return null;
+        }
+
+        return v.ValueKind == JsonValueKind.Object ? Str(v, "value") : Text(v);
+    }
+
     public static bool Bool(JsonElement obj, string name) =>
         obj.ValueKind == JsonValueKind.Object && obj.TryGetProperty(name, out var v)
         && (v.ValueKind == JsonValueKind.True || (v.ValueKind == JsonValueKind.String && string.Equals(v.GetString(), "true", StringComparison.OrdinalIgnoreCase)));

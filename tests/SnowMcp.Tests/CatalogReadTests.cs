@@ -257,9 +257,9 @@ public class ToolArgumentTests
     [Fact]
     public async Task Unknown_tool()
     {
-        var (result, _) = await Run("snow_order_item", new { });
+        var (result, _) = await Run("snow_cancel_request", new { });
         Assert.True(result.IsError);
-        Assert.Equal("Unknown tool: snow_order_item.", result.Text);
+        Assert.Equal("Unknown tool: snow_cancel_request.", result.Text);
     }
 }
 
@@ -428,9 +428,11 @@ public class ServerInstructionsTests
     }
 
     [Fact]
-    public void Three_read_tools_with_closed_schemas()
+    public void Seven_tools_with_closed_schemas()
     {
-        Assert.Equal(["snow_search_items", "snow_list_categories", "snow_get_item"], ToolExecutor.Tools.Select(t => t.Name));
+        Assert.Equal(
+            ["snow_search_items", "snow_list_categories", "snow_get_item", "snow_order_item", "snow_get_request", "snow_list_my_requests", "snow_find_user"],
+            ToolExecutor.Tools.Select(t => t.Name));
         Assert.All(ToolExecutor.Tools, t => Assert.False((bool)t.InputSchema["additionalProperties"]!));
     }
 }

@@ -292,7 +292,7 @@ public static class CatalogTools
         }
     }
 
-    private static JsonObject Schema(string? required, params (string Name, JsonObject Spec)[] properties)
+    internal static JsonObject Schema(string? required, params (string Name, JsonObject Spec)[] properties)
     {
         var props = new JsonObject();
         foreach (var (name, spec) in properties)
@@ -309,7 +309,7 @@ public static class CatalogTools
         return schema;
     }
 
-    private static JsonObject Text(string description) => new() { ["type"] = "string", ["description"] = description };
+    internal static JsonObject Text(string description) => new() { ["type"] = "string", ["description"] = description };
 
-    private static JsonObject Number(string description) => new() { ["type"] = "integer", ["description"] = description };
+    internal static JsonObject Number(string description) => new() { ["type"] = "integer", ["description"] = description };
 }

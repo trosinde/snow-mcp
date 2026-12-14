@@ -34,13 +34,14 @@
 sent. The tool turns that exception into the "may have been placed" text. `FakeSnowApi` records POSTs with body.
 
 **D2 Order flow** (`OrderTool`):
-1. Check `sys_id`; resolve Read for the item (place it as the read tools do). Read Blocked → not-found text.
-2. Load the item (`CatalogClient.ItemAsync`) for name, price, variables and categories; learn its place.
+1. Check `sys_id`; load the item (`CatalogClient.ItemAsync`) for name, price, variables and categories.
+2. Place the item, loading unknown categories even without a category Read rule (at most 10 loads, as in
+   `ReadFilter`), because Order depends on the place. Read Blocked → not-found text.
 3. `VariableCheck` against the form (D3). Problems → one message, no window.
 4. Resolve Order. Blocked → refused with `OrderRuleText`. Ask → approval request (D4). Allowed → go on.
 5. `POST order_now` with `{"sysparm_quantity":"1","variables":{name: string}}`; all values sent as strings
    (booleans `true`/`false`).
-6. Answer from `result.number`, `result.sys_id` (fallback `request_id`).
+6. Answer from `result.request_number` or `result.number`, `result.request_id` or `result.sys_id`.
 
 **D3 Variable check.** A pure function over `ItemDetail.Variables` (flattened through containers with readable
 fields): input variables only; names compared case-sensitively; problems collected in form order, unknown names

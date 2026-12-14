@@ -35,12 +35,19 @@ internal sealed class FakeSnowApi : ISnowApi
 
     public List<string> Calls { get; } = [];
 
+    public List<(string Path, string Body)> Posts { get; } = [];
+
+    /// <summary>Thrown by the next POST instead of an answer.</summary>
+    public Exception? PostFailure { get; set; }
+
     public SessionException? Failure { get; set; }
 
     /// <param name="bodyOrFixture">A fixture file name ending in <c>.json</c>, or the body itself.</param>
     public FakeSnowApi On(string prefix, string bodyOrFixture, int status = 200)
     {
         var body = bodyOrFixture.EndsWith(".json", StringComparison.Ordinal) ? Fixtures.Read(bodyOrFixture) : bodyOrFixture;
+        // A later route for the same prefix replaces the earlier one.
+        _routes.RemoveAll(r => r.Prefix == prefix);
         _routes.Add((prefix, status, body));
         return this;
     }
@@ -63,6 +70,24 @@ internal sealed class FakeSnowApi : ISnowApi
             ? new SnowApiResponse(404, "application/json", """{"error":{"message":"No Record found"}}""")
             : new SnowApiResponse(route.Status, "application/json", route.Body));
     }
+
+    public Task<SnowApiResponse> PostAsync(string path, string jsonBody, CancellationToken cancellationToken)
+    {
+        lock (Calls)
+        {
+            Posts.Add((path, jsonBody));
+        }
+
+        if (PostFailure is not null)
+        {
+            throw PostFailure;
+        }
+
+        var route = _routes.Where(r => ("POST " + path).StartsWith(r.Prefix, StringComparison.Ordinal)).OrderByDescending(r => r.Prefix.Length).FirstOrDefault();
+        return Task.FromResult(route.Prefix is null
+            ? new SnowApiResponse(404, "application/json", """{"error":{"message":"No Record found"}}""")
+            : new SnowApiResponse(route.Status, "application/json", route.Body));
+    }
 }
 
 internal sealed class ListToolLog : IToolLog
@@ -71,10 +96,13 @@ internal sealed class ListToolLog : IToolLog
 
     public List<string?> Clients { get; } = [];
 
-    public void Write(string tool, string? failure, int results, TimeSpan duration, string? sysId, string? client = null)
+    public List<(string? Detail, string? Rule)> Details { get; } = [];
+
+    public void Write(string tool, string? failure, int results, TimeSpan duration, string? sysId, string? client = null, string? detail = null, string? rule = null)
     {
         Lines.Add((tool, failure, results, sysId));
         Clients.Add(client);
+        Details.Add((detail, rule));
     }
 }
 

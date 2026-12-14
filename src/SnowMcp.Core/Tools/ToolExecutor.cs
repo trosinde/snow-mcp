@@ -13,7 +13,13 @@ public sealed record ToolCallResult(string Text, bool IsError);
 /// failures to one sentence and writes the log line. The permission change adds its Read check here.
 /// </summary>
 public sealed class ToolExecutor(
-    Func<SnowSettings> settings, ISnowApi api, ICatalogCacheWriter cache, IToolLog log, Func<PermissionLoad>? permissions = null, TimeProvider? time = null)
+    Func<SnowSettings> settings,
+    ISnowApi api,
+    ICatalogCacheWriter cache,
+    IToolLog log,
+    Func<PermissionLoad>? permissions = null,
+    TimeProvider? time = null,
+    Approval.IApprovalGate? approvals = null)
 {
     private readonly Func<PermissionLoad> _permissions = permissions ?? (() => new PermissionLoad(new PermissionSettings(), false));
 
@@ -23,9 +29,11 @@ public sealed class ToolExecutor(
 
     public static string UnknownTool(string name) => $"Unknown tool: {name}.";
 
-    public static IReadOnlyList<ToolDefinition> Tools => CatalogTools.All;
+    public static IReadOnlyList<ToolDefinition> Tools { get; } = [.. CatalogTools.All, .. OrderTools.All, .. RequestTools.All];
 
-    /// <summary>Tools to list: all catalog tools; People lookup and Approvals tools are added by later changes.</summary>
+    public static ToolDefinition? Find(string name) => Tools.FirstOrDefault(t => t.Name == name);
+
+    /// <summary>Tools to list: all, except those whose People lookup or Approvals setting is Blocked.</summary>
     public IReadOnlyList<ToolDefinition> VisibleTools()
     {
         var load = _permissions();
@@ -48,14 +56,14 @@ public sealed class ToolExecutor(
     public async Task<ToolCallResult> ExecuteAsync(string toolName, IReadOnlyDictionary<string, JsonElement>? arguments, string? client, CancellationToken ct = default)
     {
         var started = _time.GetTimestamp();
-        var tool = CatalogTools.Find(toolName);
+        ToolInvocation? call = null;
+        var tool = Find(toolName);
         if (tool is null)
         {
             return Done(toolName, UnknownTool(toolName), 0, null);
         }
 
         var args = new ToolArgs(arguments);
-        ToolInvocation? call = null;
         try
         {
             args.RejectUnknown(tool.ArgumentNames);
@@ -82,13 +90,15 @@ public sealed class ToolExecutor(
                 Args = args,
                 Settings = current,
                 Catalog = catalog,
+                Api = api,
+                Approvals = approvals,
                 Cache = cache,
                 Filter = new ReadFilter(rules.Settings, CatalogTree.FromCache(cache.Snapshot()), catalog, cache),
                 Client = client,
                 CancellationToken = ct,
             };
             var output = await tool.Handler(call).ConfigureAwait(false);
-            log.Write(tool.Name, null, output.Results, _time.GetElapsedTime(started), call.LogSysId, client);
+            log.Write(tool.Name, null, output.Results, _time.GetElapsedTime(started), call.LogSysId, client, call.LogDetail, call.LogRule);
             return new ToolCallResult(output.Json.ToJsonString(Output), false);
         }
         catch (ToolArgumentException ex)
@@ -106,7 +116,7 @@ public sealed class ToolExecutor(
 
         ToolCallResult Done(string name, string error, int results, string? sysId)
         {
-            log.Write(name, error, results, _time.GetElapsedTime(started), sysId, client);
+            log.Write(name, error, results, _time.GetElapsedTime(started), sysId, client, call?.LogDetail, call?.LogRule);
             return new ToolCallResult(error, true);
         }
     }

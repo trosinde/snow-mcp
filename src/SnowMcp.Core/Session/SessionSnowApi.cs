@@ -41,6 +41,48 @@ public sealed class SessionSnowApi(IPipeConnector connector, IServiceStarter sta
         return new SnowApiResponse(response.Status ?? 0, response.ContentType, response.Body ?? "");
     }
 
+    public async Task<SnowApiResponse> PostAsync(string path, string jsonBody, CancellationToken cancellationToken)
+    {
+        // Make sure the connection is alive before anything is sent: only then may we reconnect.
+        try
+        {
+            await SendAsync(new SessionRequest { Op = SessionOps.Ping }, cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is IOException or InvalidDataException or ObjectDisposedException)
+        {
+            await DropAsync().ConfigureAwait(false);
+            try
+            {
+                await SendAsync(new SessionRequest { Op = SessionOps.Ping }, cancellationToken).ConfigureAwait(false);
+            }
+            catch (Exception again) when (again is IOException or InvalidDataException or ObjectDisposedException)
+            {
+                await DropAsync().ConfigureAwait(false);
+                throw new SessionException(SessionErrors.NoAnswer(again.Message), again);
+            }
+        }
+
+        SessionResponse response;
+        try
+        {
+            response = await SendAsync(new SessionRequest { Op = SessionOps.Call, Method = "POST", Path = path, Body = jsonBody }, cancellationToken)
+                .ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is IOException or InvalidDataException or ObjectDisposedException or OperationCanceledException)
+        {
+            // Sent or maybe sent: never repeat.
+            await DropAsync().ConfigureAwait(false);
+            throw new OrderOutcomeUnknownException(ex.Message, ex);
+        }
+
+        if (!response.Ok)
+        {
+            throw new SessionException(response.Error ?? SessionErrors.NoAnswer("empty error"));
+        }
+
+        return new SnowApiResponse(response.Status ?? 0, response.ContentType, response.Body ?? "");
+    }
+
     private async Task<SessionResponse> SendAsync(SessionRequest request, CancellationToken cancellationToken)
     {
         SessionClient client;
