@@ -57,6 +57,10 @@ public sealed class CatalogRow : ObservableObject
 
     public bool IsCategory => Kind == RowKind.Category;
 
+    public bool IsLoadMore => Kind == RowKind.LoadMore;
+
+    public bool HasUrl => Url is not null;
+
     public bool CanExpand => Kind is RowKind.Catalog or RowKind.Category;
 
     public bool IsEditable => Kind is RowKind.Catalog or RowKind.Category or RowKind.Item;

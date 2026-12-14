@@ -58,6 +58,16 @@ internal static class WindowsTestSupport
         var exe = Path.Combine(root!.FullName, "src", "SnowMcp.Server", "bin", configuration, "net10.0", "snow-mcp.exe");
         return File.Exists(exe) ? exe : throw new FileNotFoundException("Build SnowMcp.Server first.", exe);
     }
+
+    /// <summary>SnowMcp.Manager.exe of the same build configuration as the tests.</summary>
+    public static string ManagerExe()
+    {
+        var server = new FileInfo(ServerExe());
+        var src = server.Directory!.Parent!.Parent!.Parent!.Parent!.FullName; // src/SnowMcp.Server/bin/<cfg>/net10.0
+        var configuration = server.Directory.Parent!.Name;
+        var exe = Path.Combine(src, "SnowMcp.Manager", "bin", configuration, "net10.0-windows", "SnowMcp.Manager.exe");
+        return File.Exists(exe) ? exe : throw new FileNotFoundException("Build SnowMcp.Manager first.", exe);
+    }
 }
 
 /// <summary>Temp data folder and settings for one test, removed afterwards.</summary>

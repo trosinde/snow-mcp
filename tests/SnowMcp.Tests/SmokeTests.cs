@@ -1,5 +1,6 @@
 using SnowMcp.Core;
 using SnowMcp.Manager.Core;
+using SnowMcp.Manager.Core.ViewModels;
 
 namespace SnowMcp.Tests;
 
@@ -19,5 +20,14 @@ public class SmokeTests
     {
         Assert.Equal($"Snow MCP Manager {ProductInfo.Version}", TrayText.Tooltip);
         Assert.DoesNotContain('+', ProductInfo.Version);
+    }
+
+    [Fact]
+    public void Main_window_title_navigation_and_tray_menu()
+    {
+        var vm = new MainViewModel(null!);
+        Assert.Equal("Snow MCP Manager", MainViewModel.Title);
+        Assert.Equal("Catalog & permissions", Assert.Single(vm.NavItems).Title);
+        Assert.Equal(("Open", "Exit"), (TrayText.Open, TrayText.Exit));
     }
 }

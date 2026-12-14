@@ -1,26 +1,139 @@
 using System.Windows;
-using SnowMcp.Manager.Core;
-using Forms = System.Windows.Forms;
+using SnowMcp.Core;
+using SnowMcp.Core.Approval;
+using SnowMcp.Core.Catalog;
+using SnowMcp.Core.Permissions;
+using SnowMcp.Core.Session;
+using SnowMcp.Manager.Core.Approval;
+using SnowMcp.Manager.Core.ViewModels;
+using SnowMcp.Manager.Tray;
+using SnowMcp.Manager.Views;
 
 namespace SnowMcp.Manager;
 
-/// <summary>Empty tray app (change setup-repository): a tray icon with "Exit", no windows yet.</summary>
+/// <summary>
+/// Tray app (spec manager-shell): one instance per user, main window "Catalog &amp; permissions", approval windows from
+/// the Manager pipe. Exit denies open requests.
+/// </summary>
 public partial class App : Application, IDisposable
 {
-    private Forms.NotifyIcon? _tray;
+    private readonly List<ApprovalWindow> _approvals = [];
+    private Mutex? _single;
+    private TrayIcon? _tray;
+    private MainWindow? _main;
+    private ApprovalHost? _host;
+    private SessionSnowApi? _api;
+    private bool _exiting;
 
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
-        var menu = new Forms.ContextMenuStrip();
-        menu.Items.Add(TrayText.Exit, null, (_, _) => Shutdown());
-        _tray = new Forms.NotifyIcon
+        var paths = AppPaths.FromEnvironment();
+        _single = new Mutex(true, UserPipes.ManagerMutex(paths), out var first);
+        if (!first)
         {
-            Icon = System.Drawing.SystemIcons.Application,
-            Text = TrayText.Tooltip,
-            ContextMenuStrip = menu,
-            Visible = true,
+            // Second start: ask the running Manager to show its window, then exit.
+            _ = ManagerShow.SendAsync(new NamedPipeConnector(UserPipes.ManagerPipe(paths)), CancellationToken.None)
+                .ContinueWith(_ => Dispatcher.Invoke(() => Shutdown()), TaskScheduler.Default);
+            _single.Dispose();
+            _single = null;
+            return;
+        }
+
+        var time = TimeProvider.System;
+        _api = new SessionSnowApi(new NamedPipeConnector(UserPipes.SessionPipe(paths)), ServiceStarter.NextToApp(), time);
+        var page = new CatalogPageViewModel(() => SnowSettings.Load(paths.SettingsFile), _api, CatalogCache.For(paths, time), PermissionStore.For(paths), time);
+        var vm = new MainViewModel(page);
+        _main = new MainWindow { DataContext = vm };
+
+        _host = new ApprovalHost(new NamedPipeAcceptor(UserPipes.ManagerPipe(paths)));
+        _host.Requested += (_, r) => Dispatcher.BeginInvoke(() => ShowApproval(r));
+        _host.Closed += (_, id) => Dispatcher.BeginInvoke(() => _approvals.FirstOrDefault(w => w.RequestId == id)?.CloseQuietly());
+        _host.ShowRequested += (_, _) => Dispatcher.BeginInvoke(OpenMain);
+        _host.Start();
+
+        _tray = new TrayIcon();
+        _tray.OpenRequested += (_, _) => OpenMain();
+        _tray.ExitRequested += async (_, _) => await ExitAsync();
+        OpenMain();
+    }
+
+    private void OpenMain()
+    {
+        if (_main is null)
+        {
+            return;
+        }
+
+        var first = !_main.IsLoaded;
+        _main.ShowAndActivate();
+        if (first && _main.DataContext is MainViewModel vm)
+        {
+            _ = vm.Catalog.LoadAsync();
+        }
+    }
+
+    private void ShowApproval(ApprovalRequest request)
+    {
+        var window = new ApprovalWindow(new ApprovalViewModel(request, TimeProvider.System));
+        window.Answered += async (_, approved) =>
+        {
+            if (_host is not null)
+            {
+                await _host.AnswerAsync(request.RequestId, approved);
+            }
         };
+        window.Closed += (_, _) =>
+        {
+            _approvals.Remove(window);
+            Stack();
+        };
+        _approvals.Add(window);
+        Stack();
+        window.Show();
+    }
+
+    /// <summary>Stacks approval windows upwards from the bottom right of the work area, near the tray.</summary>
+    private void Stack()
+    {
+        var area = SystemParameters.WorkArea;
+        var bottom = area.Bottom - 12;
+        foreach (var w in _approvals)
+        {
+            w.UpdateLayout();
+            var height = double.IsNaN(w.ActualHeight) || w.ActualHeight <= 0 ? 560 : w.ActualHeight;
+            w.Left = area.Right - w.Width - 12;
+            w.Top = Math.Max(area.Top, bottom - height);
+            bottom = w.Top - 8;
+        }
+    }
+
+    private async Task ExitAsync()
+    {
+        if (_exiting || _main is null)
+        {
+            return;
+        }
+
+        if (_main.DataContext is MainViewModel vm && !UnsavedPrompt.Resolve(_main, vm.Catalog))
+        {
+            return;
+        }
+
+        _exiting = true;
+        if (_host is not null)
+        {
+            await _host.DenyAllAsync();
+        }
+
+        foreach (var w in _approvals.ToList())
+        {
+            w.CloseQuietly();
+        }
+
+        _main.AllowClose = true;
+        _main.Close();
+        Shutdown();
     }
 
     protected override void OnExit(ExitEventArgs e)
@@ -31,13 +144,19 @@ public partial class App : Application, IDisposable
 
     public void Dispose()
     {
-        if (_tray is not null)
+        _tray?.Dispose();
+        _tray = null;
+        _host?.DisposeAsync().AsTask().GetAwaiter().GetResult();
+        _host = null;
+        _api?.DisposeAsync().AsTask().GetAwaiter().GetResult();
+        _api = null;
+        if (_single is not null)
         {
-            _tray.Visible = false;
-            _tray.ContextMenuStrip?.Dispose();
-            _tray.Dispose();
-            _tray = null;
+            _single.ReleaseMutex();
+            _single.Dispose();
+            _single = null;
         }
+
         GC.SuppressFinalize(this);
     }
 }

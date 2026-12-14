@@ -35,6 +35,15 @@ public class ProgramTests
     }
 
     [Fact]
+    public async Task Approval_demo_needs_Windows()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "Runs as ManagerProcessTests on Windows.");
+        var (exit, error, _) = await RunAsync("approval-demo");
+        Assert.Equal(3, exit);
+        Assert.Equal("The session service needs Windows (Microsoft Edge, named pipe).", error.Trim());
+    }
+
+    [Fact]
     public async Task Stdio_needs_Windows()
     {
         Assert.SkipWhen(OperatingSystem.IsWindows(), "Checks the message on other platforms.");
