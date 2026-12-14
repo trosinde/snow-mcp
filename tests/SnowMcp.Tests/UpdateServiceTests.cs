@@ -123,16 +123,16 @@ public class UpdateServiceTests
         var dir = Directory.CreateTempSubdirectory("snowmcp-update-").FullName;
         try
         {
-            var paths = new AppPaths(Path.Combine(dir, "data"), Path.Combine(dir, "settings.json"), "");
+            var paths = new AppPaths(Path.Join(dir, "data"), Path.Join(dir, "settings.json"), "");
             Assert.Null(UpdateSettings.Load(paths).Source);
             Assert.True(UpdateSettings.Load(paths).CheckOnStart);
 
-            File.WriteAllText(Path.Combine(dir, "update.json"), """{ "source": "github:owner/repo", "checkOnStart": false }""");
+            File.WriteAllText(Path.Join(dir, "update.json"), """{ "source": "github:owner/repo", "checkOnStart": false }""");
             var s = UpdateSettings.Load(paths);
             Assert.Equal("github:owner/repo", s.Source);
             Assert.False(s.CheckOnStart);
 
-            File.WriteAllText(Path.Combine(dir, "update.json"), "{ damaged");
+            File.WriteAllText(Path.Join(dir, "update.json"), "{ damaged");
             Assert.Null(UpdateSettings.Load(paths).Source);
         }
         finally

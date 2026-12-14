@@ -25,7 +25,7 @@ public sealed class UpdateSettings
     public static UpdateSettings Load(AppPaths paths)
     {
         ArgumentNullException.ThrowIfNull(paths);
-        var file = Path.Combine(Path.GetDirectoryName(paths.SettingsFile) ?? ".", FileName);
+        var file = Path.Join(Path.GetDirectoryName(paths.SettingsFile) ?? ".", FileName);
         try
         {
             return File.Exists(file) ? JsonSerializer.Deserialize<UpdateSettings>(File.ReadAllText(file), Json) ?? new() : new();
@@ -66,6 +66,7 @@ public sealed class UpdateService : ObservableObject
     private string? _availableVersion;
     private string? _error;
 
+    /// <summary>Starts as Portable, NotConfigured or UpToDate (before the first check).</summary>
     /// <param name="backend">Null when no source is configured or the copy is not installed.</param>
     /// <param name="isInstalled">Whether Velopack installed this copy (false: portable zip or developer build).</param>
     public UpdateService(IUpdateBackend? backend, bool isInstalled)
