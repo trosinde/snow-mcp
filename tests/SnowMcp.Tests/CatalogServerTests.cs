@@ -256,12 +256,12 @@ public class McpSetupTests
     }
 
     [Fact]
-    public void Server_name_and_seven_tools_only_ordering_writes()
+    public void Server_name_and_eight_tools_only_ordering_writes()
     {
         var options = McpSetup.CreateOptions(new ToolExecutor(() => Fixtures.Settings(), Fixtures.Api(), new ListCache(), new ListToolLog()));
         Assert.Equal("servicenow", options.ServerInfo!.Name);
         var tools = ToolExecutor.Tools.Select(McpSetup.ToProtocol).ToList();
-        Assert.Equal(7, tools.Count);
+        Assert.Equal(8, tools.Count);
         Assert.Equal(["snow_order_item"], tools.Where(t => t.Annotations!.ReadOnlyHint != true).Select(t => t.Name));
         Assert.False(tools.Single(t => t.Name == "snow_order_item").Annotations!.IdempotentHint);
         Assert.All(tools, t => Assert.False(t.Annotations!.DestructiveHint));

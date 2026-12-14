@@ -11,5 +11,6 @@ public static class ServerInstructions
         - Order (snow_order_item) only when the user asked for it. Show the item and the form values first. Use snow_find_user for person fields.
         - Never repeat an order whose outcome is unknown: check snow_list_my_requests first.
         - snow_get_request and snow_list_my_requests show the user's own requests and their approvals inside ServiceNow.
+        - snow_list_my_approvals lists the approvals waiting for the user (use since for a daily overview); approving and rejecting happen in ServiceNow through the url.
         """;
 }

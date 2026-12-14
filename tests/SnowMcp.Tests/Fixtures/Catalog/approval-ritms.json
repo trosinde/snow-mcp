@@ -1,0 +1,9 @@
+{"result":[
+ {"sys_id":{"value":"d0000000000000000000000000000001","display_value":"d0000000000000000000000000000001"},
+  "number":{"value":"RITM0010001","display_value":"RITM0010001"},
+  "cat_item":{"value":"e0000000000000000000000000000001","display_value":"Laptop"},
+  "requested_for":{"value":"a0000000000000000000000000000001","display_value":"Max Muster"},
+  "opened_by":{"value":"b0000000000000000000000000000009","display_value":"Erika Beispiel"},
+  "short_description":{"value":"Laptop for Max Muster","display_value":"Laptop for Max Muster"},
+  "price":{"value":"1200","display_value":"$1,200.00"}}
+]}

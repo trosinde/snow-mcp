@@ -11,6 +11,8 @@ public static class SnowLinks
 
     public static string? Request(SnowSettings settings, string sysId) => Build(settings, "ticket&table=sc_request", sysId);
 
+    public static string? Approval(SnowSettings settings, string sysId) => Build(settings, "approval&table=sysapproval_approver", sysId);
+
     private static string? Build(SnowSettings settings, string page, string sysId)
     {
         ArgumentNullException.ThrowIfNull(settings);

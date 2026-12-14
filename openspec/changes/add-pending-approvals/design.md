@@ -34,11 +34,11 @@ and `GET sc_item_option_mtom?sysparm_query=request_itemIN<ids>^ORDERBYsc_item_op
 `request_item,sc_item_option.item_option_new.question_text,sc_item_option.item_option_new.type,sc_item_option.value`,
 display values). `sc_request` entries get one `sc_request?sysparm_query=sys_idIN<ids>` call. A failed detail call
 (403, missing table) leaves details out and keeps the list; a failed approval or delegation call fails the tool
-with the usual session text. At most 4 GETs per page.
+with the usual session text. At most 5 GETs per page (delegations, approvals, RITMs, form values, requests).
 
-Masked fields (type 25) and empty values are left out. Hidden items: `call.Filter.CanSeeItem(cat_item)` as in
-`RequestTools`; the place of the item is looked up with `ReadFilter.PlaceItemsAsync(..., always: true)` like the
-order tool, so an unknown place does not reveal a blocked item.
+Masked fields (type 25) and empty values are left out. Hidden items: `call.Filter.CanSeeItem(cat_item)` exactly as
+in `RequestTools` (item rules and the places known from the cache). No extra catalog call per item: an approval is
+about another person's request, and the link stays so the user can decide in ServiceNow.
 
 ### D3 `since`
 Accept `YYYY-MM-DD` or `YYYY-MM-DDThh:mm:ssZ` by regex plus `DateTime.TryParseExact` (invariant, UTC); write it

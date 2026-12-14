@@ -428,10 +428,10 @@ public class ServerInstructionsTests
     }
 
     [Fact]
-    public void Seven_tools_with_closed_schemas()
+    public void Eight_tools_with_closed_schemas()
     {
         Assert.Equal(
-            ["snow_search_items", "snow_list_categories", "snow_get_item", "snow_order_item", "snow_get_request", "snow_list_my_requests", "snow_find_user"],
+            ["snow_search_items", "snow_list_categories", "snow_get_item", "snow_order_item", "snow_get_request", "snow_list_my_requests", "snow_find_user", "snow_list_my_approvals"],
             ToolExecutor.Tools.Select(t => t.Name));
         Assert.All(ToolExecutor.Tools, t => Assert.False((bool)t.InputSchema["additionalProperties"]!));
     }

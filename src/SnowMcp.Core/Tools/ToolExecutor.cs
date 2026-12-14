@@ -29,7 +29,7 @@ public sealed class ToolExecutor(
 
     public static string UnknownTool(string name) => $"Unknown tool: {name}.";
 
-    public static IReadOnlyList<ToolDefinition> Tools { get; } = [.. CatalogTools.All, .. OrderTools.All, .. RequestTools.All];
+    public static IReadOnlyList<ToolDefinition> Tools { get; } = [.. CatalogTools.All, .. OrderTools.All, .. RequestTools.All, .. ApprovalTools.All];
 
     public static ToolDefinition? Find(string name) => Tools.FirstOrDefault(t => t.Name == name);
 
@@ -96,6 +96,7 @@ public sealed class ToolExecutor(
                 Filter = new ReadFilter(rules.Settings, CatalogTree.FromCache(cache.Snapshot()), catalog, cache),
                 Client = client,
                 CancellationToken = ct,
+                Time = _time,
             };
             var output = await tool.Handler(call).ConfigureAwait(false);
             log.Write(tool.Name, null, output.Results, _time.GetElapsedTime(started), call.LogSysId, client, call.LogDetail, call.LogRule);

@@ -81,6 +81,7 @@ fixtures in `tests/SnowMcp.Tests/Fixtures/Catalog`.
 | `snow_get_request` | one own request by REQ or RITM number or `sys_id`, with items and their ServiceNow approvals |
 | `snow_list_my_requests` | own requests, open by default (`include_closed`), paged |
 | `snow_find_user` | at most 10 active people by name or e-mail start, for reference variables; "People lookup" setting |
+| `snow_list_my_approvals` | approvals waiting for the user, own and delegated (`sys_user_delegate`), with catalog details, form values (masked fields left out) and an Approve/Reject link; `since` (date or UTC time), paged; "Approvals" setting; never approves or rejects |
 
 Every item, category and request carries `url` into the portal (`portalPath`, default `sp`). Tool arguments are checked before
 any call (`sys_id` = 32 hex characters, no unknown arguments) and reach ServiceNow only as URL-encoded query values.

@@ -75,8 +75,8 @@ Every entry SHALL carry `url` = `https://<instance>/<portal>?id=approval&table=s
 which shows Approve and Reject in ServiceNow.
 
 #### Scenario: Link
-- **WHEN** an approval with `sys_id` `c` repeated 32 times is listed
-- **THEN** its `url` is `https://snow.example.local/sp?id=approval&table=sysapproval_approver&sys_id=cccccccccccccccccccccccccccccccc`
+- **WHEN** an approval with `sys_id` `c0000000000000000000000000000001` is listed
+- **THEN** its `url` is `https://snow.example.local/sp?id=approval&table=sysapproval_approver&sys_id=c0000000000000000000000000000001`
 
 ### Requirement: Approvals setting
 `snow_list_my_approvals` SHALL be read-only and follow the setting "Approvals" (`catalog-permissions`): Blocked SHALL
