@@ -34,7 +34,8 @@ public class ManagerGroundworkTests
     [Fact]
     public void Pill_tones()
     {
-        Assert.Equal(["g", "y", "r", "n"], new[] { StatusLevel.Ok, StatusLevel.Warning, StatusLevel.Error, (StatusLevel?)null }.Select(l => new Pill("x", l).Tone));
+        StatusLevel?[] levels = [StatusLevel.Ok, StatusLevel.Warning, StatusLevel.Error, null];
+        Assert.Equal(["g", "y", "r", "n"], levels.Select(l => new Pill("x", l).Tone));
     }
 
     [Fact]

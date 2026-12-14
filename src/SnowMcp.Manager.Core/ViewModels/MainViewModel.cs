@@ -20,6 +20,7 @@ public sealed class MainViewModel : ObservableObject
     {
     }
 
+    /// <summary>Main window with the given pages.</summary>
     /// <param name="catalog">The catalog page, also listed in <paramref name="pages"/>.</param>
     /// <param name="pages">Pages in navigation order.</param>
     /// <param name="startKey">Key of the page shown first.</param>
