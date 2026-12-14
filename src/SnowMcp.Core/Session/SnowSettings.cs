@@ -86,6 +86,9 @@ public sealed record SessionTiming(TimeSpan SilentSignIn, TimeSpan SignInTimeout
 {
     public static SessionTiming Default { get; } = new(TimeSpan.FromSeconds(30), TimeSpan.FromMinutes(2), TimeSpan.FromMinutes(10), TimeSpan.FromSeconds(30));
 
+    /// <summary>How long an approval window waits (spec order-approval); <c>testing.approvalSeconds</c> shortens it.</summary>
+    public TimeSpan Approval { get; init; } = TimeSpan.FromMinutes(2);
+
     internal SessionTiming With(JsonElement testing)
     {
         if (testing.ValueKind != JsonValueKind.Object)
@@ -97,7 +100,10 @@ public sealed record SessionTiming(TimeSpan SilentSignIn, TimeSpan SignInTimeout
             Seconds(testing, "signInGraceSeconds") ?? SilentSignIn,
             Seconds(testing, "signInTimeoutSeconds") ?? SignInTimeout,
             Seconds(testing, "idleSeconds") ?? Idle,
-            Seconds(testing, "lastClientSeconds") ?? LastClient);
+            Seconds(testing, "lastClientSeconds") ?? LastClient)
+        {
+            Approval = Seconds(testing, "approvalSeconds") ?? Approval,
+        };
     }
 
     private static TimeSpan? Seconds(JsonElement e, string name) =>

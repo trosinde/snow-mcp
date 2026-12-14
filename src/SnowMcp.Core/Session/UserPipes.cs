@@ -64,3 +64,29 @@ public sealed class NamedPipeConnector(string name) : IPipeConnector
         }
     }
 }
+
+/// <summary>Accepts one client connection after another (server side of a pipe).</summary>
+public interface IStreamAcceptor
+{
+    Task<Stream> AcceptAsync(CancellationToken cancellationToken);
+}
+
+/// <summary>Server end of a per-user named pipe with the ACL of <see cref="UserPipes.CreateServer"/>.</summary>
+[SupportedOSPlatform("windows")]
+public sealed class NamedPipeAcceptor(string name) : IStreamAcceptor
+{
+    public async Task<Stream> AcceptAsync(CancellationToken cancellationToken)
+    {
+        var pipe = UserPipes.CreateServer(name);
+        try
+        {
+            await pipe.WaitForConnectionAsync(cancellationToken).ConfigureAwait(false);
+            return pipe;
+        }
+        catch
+        {
+            await pipe.DisposeAsync().ConfigureAwait(false);
+            throw;
+        }
+    }
+}
