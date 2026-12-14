@@ -9,7 +9,9 @@ using SnowMcp.Core.Session;
 using SnowMcp.Core.Tools;
 using SnowMcp.Manager;
 using SnowMcp.Manager.Core.Approval;
+using SnowMcp.Manager.Core.Updates;
 using SnowMcp.Manager.Core.ViewModels;
+using SnowMcp.Manager.Platform;
 using SnowMcp.Manager.Views;
 
 namespace SnowMcp.Screenshots;
@@ -25,7 +27,7 @@ public static class Program
     private const double Scale = 2.0;
 
     private const int Width = 1344;
-    private const int Height = 880;
+    private const int Height = 1000;
 
     [STAThread]
     public static int Main(string[] args)
@@ -89,7 +91,6 @@ public static class Program
         await vm.Catalog.LoadAsync();
         await Expand(vm.Catalog, "Software");
         await Expand(vm.Catalog, "Office");
-        await Expand(vm.Catalog, "Development tools");
         Check(vm.Catalog.Error is null, $"catalog: {vm.Catalog.Error}");
 
         await main.PageAsync("connection", fx, Path.Combine(manual, "connection.png"), Path.Combine(assets, "feature-connection.png"), prepare: async () =>
@@ -114,7 +115,7 @@ public static class Program
             log.Selected = log.Rows.FirstOrDefault(r => r.Record.Result == ToolResult.Ordered);
             Check(log.Selected is not null, "ordered call in the log");
             return Task.CompletedTask;
-        });
+        }, width: 1600);
 
         await main.PageAsync("clients", fx, Path.Combine(manual, "clients.png"), Path.Combine(assets, "feature-clients.png"));
 
@@ -178,6 +179,14 @@ public static class Program
             // The runner's screen is small and Windows shrinks a normal window to the screen, so the views are moved
             // from the real MainWindow into a host of a fixed size.
             var window = new MainWindow { DataContext = vm, AllowClose = true };
+
+            // Footer as in an installed Manager with an update source and no newer version.
+            if (window.FindName("Footer") is FrameworkElement footer)
+            {
+                footer.DataContext = new FooterViewModel(new UpdateService(new NoUpdate(), isInstalled: true), new SilentDialogs(),
+                    new WpfDispatcher(window.Dispatcher));
+            }
+
             var content = (FrameworkElement)window.Content;
             window.Content = null;
             var host = new Border
@@ -206,12 +215,14 @@ public static class Program
             })
             {
                 RootVisual = host,
+                SizeToContent = SizeToContent.WidthAndHeight,
             };
             return new Shell(vm, window, host, source);
         }
 
-        public async Task PageAsync(string key, Fixture fx, string file, string? second = null, Func<Task>? prepare = null)
+        public async Task PageAsync(string key, Fixture fx, string file, string? second = null, Func<Task>? prepare = null, int width = Width)
         {
+            Host.Width = width;
             _vm.Current = _vm.NavItems.First(n => n.Key == key);
             await SettleAsync();
             if (prepare is not null)
@@ -234,6 +245,14 @@ public static class Program
             _source.Dispose();
             _window.Close();
         }
+    }
+
+    /// <summary>An update source without a newer version.</summary>
+    private sealed class NoUpdate : IUpdateBackend
+    {
+        public Task<string?> CheckAsync(CancellationToken ct) => Task.FromResult<string?>(null);
+
+        public Task ApplyAsync(Action<int>? progress, CancellationToken ct) => Task.CompletedTask;
     }
 
     /// <summary>

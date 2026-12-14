@@ -2,7 +2,7 @@ name: CI
 
 # Same jobs and check names as the other MCP servers (template trosinde/AzDO-mcp). The ruleset
 # "main protection" (build/Setup-Repository.ps1) requires "Build and test (Windows)" and "OpenSpec validate".
-# No coverage gate and no manual build yet: both come with their own changes (out of scope of setup-repository).
+# No coverage gate yet. The manual HTML is built in "Build and test (Windows)" (change add-user-docs).
 on:
   push:
     branches: [main]
@@ -79,6 +79,18 @@ jobs:
           name: test-results-${{ runner.os }}
           path: TestResults/
           if-no-files-found: warn
+
+      # The manual must build on every push and pull request (HTML only, no PDF in CI; change add-user-docs).
+      - name: Build manual (HTML)
+        shell: pwsh
+        run: ./build/Build-Manual.ps1 -SkipPdf -OutputDir artifacts/manual
+
+      - name: Upload manual
+        uses: actions/upload-artifact@v7
+        with:
+          name: manual-html
+          path: artifacts/manual/*.html
+          if-no-files-found: error
 
   core-linux:
     # Core and the tests that need no Windows also build and run under WSL/Linux; licence check.

@@ -5,20 +5,18 @@
 .DESCRIPTION
   1. dotnet restore / build / test (Release; tests skipped with -SkipTests)
   2. publishes snow-mcp.exe and SnowMcp.Manager.exe self-contained (win-x64) into artifacts\pack
-  3. signs both executables in the pack folder with signtool (only with a certificate)
-  4. zips the pack folder to <OutputDir>\SnowMcp-<Version>-portable.zip (no Update.exe: updates stay off)
-  5. vpk pack: per-user setup SnowMcp-win-Setup.exe and the Velopack update files; Velopack's own
+  3. builds the user manual (build\Build-Manual.ps1) and copies it as SnowMcp-Manual.pdf into the pack folder
+  4. signs both executables in the pack folder with signtool (only with a certificate)
+  5. zips the pack folder to <OutputDir>\SnowMcp-<Version>-portable.zip (no Update.exe: updates stay off)
+  6. vpk pack: per-user setup SnowMcp-win-Setup.exe and the Velopack update files; Velopack's own
      SnowMcp-win-Portable.zip is deleted (it contains Update.exe)
-  6. with a certificate: verifies the signatures of what ships with build\Test-ReleaseSignatures.ps1
+  7. with a certificate: verifies the signatures of what ships with build\Test-ReleaseSignatures.ps1
      (setup, lib/app in the full package, portable zip)
-  7. writes SHA256SUMS.txt
-
-  No user manual yet (change add-packaging, design "Manual"): it is added to the pack folder and the release
-  assets by its own change.
+  8. copies the manual as SnowMcp-Manual-<Version>.pdf and writes SHA256SUMS.txt
 
   Output in -OutputDir (default artifacts\release):
     SnowMcp-win-Setup.exe, SnowMcp-<Version>-portable.zip, SnowMcp-<Version>-full.nupkg (and delta),
-    RELEASES, releases.win.json, assets.win.json, SHA256SUMS.txt
+    RELEASES, releases.win.json, assets.win.json, SnowMcp-Manual-<Version>.pdf, SHA256SUMS.txt
 
   Signing: with -PfxPath the certificate is imported into Cert:\CurrentUser\My for the duration of the build
   and signtool / vpk sign by thumbprint (/sha1). The password is a SecureString and never appears on a
@@ -78,12 +76,13 @@ Set-StrictMode -Version Latest
 $PSNativeCommandUseErrorActionPreference = $true
 
 if (-not $IsWindows -and $PSVersionTable.PSEdition -eq 'Core') {
-    throw 'Build-Release.ps1 needs Windows (WPF publish, vpk, signtool).'
+    throw 'Build-Release.ps1 needs Windows (WPF publish, vpk, signtool, Edge for the manual PDF).'
 }
 
 $Runtime = 'win-x64'
 $OwnExes = @('snow-mcp.exe', 'SnowMcp.Manager.exe')
 $SetupName = 'SnowMcp-win-Setup.exe'
+$ManualName = 'SnowMcp-Manual'
 
 $root = Split-Path $PSScriptRoot -Parent
 $OutputDir = if ([IO.Path]::IsPathRooted($OutputDir)) { $OutputDir } else { Join-Path $root $OutputDir }
@@ -117,7 +116,7 @@ function Invoke-Step([string] $Title, [scriptblock] $Action) {
 }
 
 $dotnet = Find-Dotnet
-# Child processes ('dotnet vpk') use the same SDK.
+# Child processes (Build-Manual.ps1, 'dotnet vpk') use the same SDK.
 $env:PATH = (Split-Path $dotnet -Parent) + [IO.Path]::PathSeparator + $env:PATH
 $env:DOTNET_CLI_TELEMETRY_OPTOUT = '1'
 $env:DOTNET_NOLOGO = '1'
@@ -149,6 +148,15 @@ try {
     }
 
     Get-ChildItem $pack -Recurse -Filter '*.pdb' | Remove-Item
+
+    # The manual ships inside setup and portable zip, and as a separate release asset (change add-user-docs).
+    $manualDir = Join-Path $work 'manual'
+    Invoke-Step 'Manual (PDF)' {
+        & (Join-Path $PSScriptRoot 'Build-Manual.ps1') -Version $Version -OutputDir $manualDir
+    }
+    $manualPdf = Join-Path $manualDir "$ManualName.pdf"
+    if (-not (Test-Path $manualPdf)) { throw "Manual PDF missing: $manualPdf" }
+    Copy-Item $manualPdf (Join-Path $pack "$ManualName.pdf")
 
     # --- signing setup (no secret on any command line)
     $signArgs = @()
@@ -205,6 +213,9 @@ try {
                 -Thumbprint $CertificateThumbprint -WorkDir (Join-Path $work 'verify')
         }
     }
+
+    # The manual also as a release asset, readable without installing (same file as in the package).
+    Copy-Item $manualPdf (Join-Path $OutputDir "$ManualName-$Version.pdf")
 
     $sums = Get-ChildItem $OutputDir -File | Where-Object Name -ne 'SHA256SUMS.txt' | Sort-Object Name | ForEach-Object {
         '{0}  {1}' -f (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant(), $_.Name

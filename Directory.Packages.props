@@ -8,5 +8,7 @@
     <!-- Velopack: SnowMcp.Manager (WPF) only, installer and updates (change add-packaging). -->
     <PackageVersion Include="Velopack" Version="1.2.161" />
     <PackageVersion Include="xunit.v3" Version="4.0.3" />
+    <!-- Build tool build/ManualBuilder only (manual HTML/PDF); never in a shipped project. -->
+    <PackageVersion Include="Markdig" Version="1.6.0" />
   </ItemGroup>
 </Project>

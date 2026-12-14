@@ -12,6 +12,8 @@ on:
       - 'Directory.Packages.props'
       - 'build/Build-Release.ps1'
       - 'build/Test-ReleaseSignatures.ps1'
+      - 'build/Build-Manual.ps1'
+      - 'build/ManualBuilder/**'
       - '.github/workflows/release.yml'
       - '.github/workflows/signing-test.yml'
       - 'dotnet-tools.json'

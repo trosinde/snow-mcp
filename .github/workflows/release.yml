@@ -135,12 +135,13 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           # Case-sensitive (-cmatch): Velopack's SnowMcp-win-Portable.zip must not match '-portable\.zip'.
-          $filter = '\.(nupkg|json)$|^SnowMcp-win-Setup\.exe$|^SnowMcp-.+-portable\.zip$|^RELEASES$|^SHA256SUMS\.txt$'
+          $filter = '\.(nupkg|json)$|^SnowMcp-win-Setup\.exe$|^SnowMcp-.+-portable\.zip$|^SnowMcp-Manual-.+\.pdf$|^RELEASES$|^SHA256SUMS\.txt$'
           $files = @(Get-ChildItem artifacts/release -File | Where-Object { $_.Name -cmatch $filter })
           $names = @($files | ForEach-Object Name)
           $required = [ordered]@{
             'setup SnowMcp-win-Setup.exe'        = '^SnowMcp-win-Setup\.exe$'
             'portable zip SnowMcp-<v>-portable.zip' = '^SnowMcp-.+-portable\.zip$'
+            'manual SnowMcp-Manual-<v>.pdf'      = '^SnowMcp-Manual-.+\.pdf$'
             'checksums SHA256SUMS.txt'           = '^SHA256SUMS\.txt$'
             'SBOM SnowMcp-<v>-sbom.cdx.json'  = '^SnowMcp-.+-sbom\.cdx\.json$'
             'full package *-full.nupkg'          = '-full\.nupkg$'
