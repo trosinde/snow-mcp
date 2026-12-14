@@ -32,7 +32,7 @@ Source of truth for scope and decisions: `docs/planning.md`; on conflict it wins
 | `src/SnowMcp.Core` | settings, session protocol and handler (`Session/`), Edge driver over CDP, Job Object, orphan cleanup (`Edge/`), catalog client and cache (`Catalog/`), MCP tools and executor (`Tools/`), permission rules and resolver (`Permissions/`), approval gate (`Approval/`) (net10.0) |
 | `src/SnowMcp.Server` | `snow-mcp.exe`: `--stdio` (MCP server `servicenow`), `service` (per-user session service, pipe `SnowMcp.Session.<SID>`), `check`, `approval-demo` (net10.0) |
 | `src/SnowMcp.Manager.Core` | view models of the Manager, approval host on pipe `SnowMcp.Manager.<SID>` (`Approval/`) (net10.0, testable on Linux) |
-| `src/SnowMcp.Manager` | WPF tray app `SnowMcp.Manager.exe`: pages "Connection" and "Catalog & permissions", approval windows (net10.0-windows) |
+| `src/SnowMcp.Manager` | WPF tray app `SnowMcp.Manager.exe`: pages "Connection", "Catalog & permissions" and "Log", approval windows (net10.0-windows) |
 | `tests/SnowMcp.Tests` | xUnit v3 on Microsoft.Testing.Platform |
 | `openspec/` | specs and changes (spec-driven); read before changing behaviour |
 | `docs/planning.md` | scope, decisions, open spikes (source of truth) |

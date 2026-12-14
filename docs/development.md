@@ -97,7 +97,7 @@ format check (request numbers, `sys_id`s, people search text); form values go on
 | File | Content |
 |---|---|
 | `%LOCALAPPDATA%\SnowMcpData\catalog-cache.json` | catalogs, categories and items that were loaded or found (metadata only, at most 20 000 items); written under a named mutex, a damaged file is moved to `.bad` |
-| `%LOCALAPPDATA%\SnowMcpData\logs\server-<date>.log` | one line per tool call: tool, `ok` or error text, number of results, `sys_id`, duration; never search terms |
+| `%LOCALAPPDATA%\SnowMcpData\logs\calls-<yyyyMMdd>.jsonl` | one JSON line per tool call (see "Tool call log"); never search terms, form values or people |
 
 Until the MCP client page exists, register the server by hand, for example in Claude Code:
 
@@ -161,6 +161,30 @@ controls the session service:
   are gone and the next call signs in from scratch (MFA may ask once). It does not end the session on the ServiceNow
   server (there is no `/api/` logout; it expires there), and it does not touch the user's normal Edge profile, the
   Windows or company account, the catalog cache, the log, `permissions.json` or `settings.json`.
+
+## Tool call log
+
+Every tool call, also one refused before the tool runs, appends one JSON object on one line to
+`%LOCALAPPDATA%\SnowMcpData\logs\calls-<yyyyMMdd>.jsonl` (UTC date; `SnowMcp.Core/Tools/ToolLog.cs`). It replaces the
+text file `server-<date>.log` of earlier builds, which is no longer written or read.
+
+```json
+{"time":"2026-12-14T08:05:12.345Z","tool":"snow_order_item","client":"Claude Code","result":"ordered","error":null,"results":1,"ms":41230,"sys_id":"<item>","rule":"Ask, inherited from the category Software","asked":true,"request":"REQ0010001","request_sys_id":"<request>"}
+```
+
+- Always present: `time`, `tool`, `client` (or `null`), `result`, `error` (or `null`), `results`, `ms`. Only when
+  set: `sys_id` (item or request), `rule` (order rule), `asked` (went through the approval window), `request` and
+  `request_sys_id` (placed order).
+- `result`: `ok`, `ordered`, `denied` (denied or window closed), `timed out`, `blocked` (Order Blocked or the
+  tool's setting Blocked), `refused` (form not valid, not orderable, refused by ServiceNow), `error` (anything else:
+  bad argument, no instance, Manager not running, session failure, outcome unknown).
+- Several server processes write the same file: each line is written in one exclusive append, retried for about
+  0.5 s on a sharing violation; a log that cannot be written never fails the call.
+- Retention: `calls-`, `server-` and `service-` files with a date older than 30 days are deleted by
+  `snow-mcp.exe --stdio` at start and by the Manager at start and once a day (`ToolLogRetention`); other files
+  and files in use stay. Fixed 30 days, no setting.
+- The Manager page "Log" reads the files of the last 30 days (`ToolCallLogReader`, per-file offsets) and polls once a
+  second only while the page is shown; `Export` writes the shown rows as CSV (`ToolCallCsv`).
 
 ## Workflows
 
