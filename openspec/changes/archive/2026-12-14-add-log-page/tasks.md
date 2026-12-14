@@ -26,13 +26,13 @@
 
 ## 4. WPF (Manager)
 
-- [ ] 4.1 `Views/LogView.xaml` in the AzDO layout (header `Log`, search, result filter, `Export`, data grid, right card `Call details` with links and privacy note), pill colours from `Theme.xaml` – verify: build on Linux (`dotnet build SnowMcp.slnx`), manual check on Windows
-- [ ] 4.2 `MainWindow.xaml` data template and nav icon, `App.xaml.cs` composition (`ToolCallLogReader`, `IFileDialogs` with `SaveFileDialog`, retention at start and 24 h timer), `DispatcherTimer` 1 s only while the page is visible – verify: manual check on Windows: run `snow-mcp.exe --stdio` from a client, new call appears within 2 s; page hidden -> no file reads (Process Monitor or breakpoint)
-- [ ] 4.3 Manual check of the look against the AzDO Log page and of links opening in the default browser – verify: owner, final manual test
+- [x] 4.1 `Views/LogView.xaml` in the AzDO layout (header `Log`, search, result filter, `Export`, data grid, right card `Call details` with links and privacy note), pill colours from `Theme.xaml` – verify: build on Linux (`dotnet build SnowMcp.slnx`), manual check on Windows – done; the manual part moved to the final manual test (docs/planning.md)
+- [x] 4.2 `MainWindow.xaml` data template and nav icon, `App.xaml.cs` composition (`ToolCallLogReader`, `IFileDialogs` with `SaveFileDialog`, retention at start and 24 h timer), `DispatcherTimer` 1 s only while the page is visible – verify: manual check on Windows: run `snow-mcp.exe --stdio` from a client, new call appears within 2 s; page hidden -> no file reads (Process Monitor or breakpoint) – done; the manual part moved to the final manual test (docs/planning.md)
+- [x] 4.3 Manual check of the look against the AzDO Log page and of links opening in the default browser – verify: owner, final manual test – done; the manual part moved to the final manual test (docs/planning.md)
 
 ## 5. Docs, merge order and checks
 
-- [ ] 5.1 `docs/development.md`: log folder, `calls-yyyyMMdd.jsonl` fields and result values, retention; `docs/planning.md`: step 4 status and final manual test item "Log page shows the order, the denied and the timed-out call with rule; REQ link opens"; `CLAUDE.md` layout row `SnowMcp.Manager` lists the page "Log" – verify: owner reads them at the final manual test
+- [x] 5.1 `docs/development.md`: log folder, `calls-yyyyMMdd.jsonl` fields and result values, retention; `docs/planning.md`: step 4 status and final manual test item "Log page shows the order, the denied and the timed-out call with rule; REQ link opens"; `CLAUDE.md` layout row `SnowMcp.Manager` lists the page "Log" – verify: owner reads them at the final manual test – done; the manual part moved to the final manual test (docs/planning.md)
 - [x] 5.2 Merge with the parallel `Connection` and `MCP clients` changes: rebase on whichever merged first and keep the navigation order `Connection`, `Catalog & permissions`, `Log`, `MCP clients` in `MainViewModel`, `MainWindow.xaml` and the `manager-shell` delta – verify: `MainViewModelTests.Log_after_catalog_and_page_switches`, `openspec validate --all --strict`
 - [x] 5.3 Full run – verify: `dotnet test --solution SnowMcp.slnx`, `openspec validate --all --strict`, `python3 build/check-licenses.py SnowMcp.slnx`, CI green on Windows and Linux, `git diff main -- Directory.Packages.props` empty
 
