@@ -151,5 +151,8 @@ details panel, not as a list column; retention is fixed at 30 days, no setting.
   `ErrBg/ErrFg` through the `ToneBg`/`ToneFg` converters; no new theme entries were needed.
 - D7: the CSV column `Result` holds the log name of the result (`ok`, `ordered`, `timed out`, …) with ` (asked)`
   appended; the REQ number is in its own column `Request`.
+- D4: the page implements `IActivatablePage` of the Connection change (#28): `MainViewModel` calls `Activate` when the
+  page becomes current in the visible window and `Deactivate` when it is left or the window is hidden; the view runs
+  its 1 s `DispatcherTimer` only while `IsActive`, instead of its own `IsVisibleChanged` hook.
 - `snow_get_request` logs the request `sys_id` only (its argument, a REQ or RITM number, is not logged); the details
   panel shows that `sys_id` as the request with its link.

@@ -308,4 +308,13 @@ public class MainViewModelTests
         vm.Current = vm.NavItems[0];
         Assert.False(log.IsActive);
     }
+
+    [Fact]
+    public void Full_navigation_order_with_connection()
+    {
+        var log = new LogPageViewModel(new ToolCallLogReader(Path.Join(Path.GetTempPath(), "snowmcp-none-" + Guid.NewGuid().ToString("N")), TimeProvider.System), () => SnowSettings.Empty, () => null, null!);
+        var vm = new MainViewModel(null!, [new PageEntry(new NavItem("connection", "Connection", "plug"), new object()), MainViewModel.CatalogPage(null!), MainViewModel.LogPage(log)], MainViewModel.CatalogKey);
+        Assert.Equal(["Connection", "Catalog & permissions", "Log"], vm.NavItems.Select(n => n.Title));
+        Assert.Equal(MainViewModel.CatalogKey, vm.Current.Key);
+    }
 }

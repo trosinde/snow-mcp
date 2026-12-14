@@ -33,7 +33,7 @@
 ## 5. Docs, merge order and checks
 
 - [ ] 5.1 `docs/development.md`: log folder, `calls-yyyyMMdd.jsonl` fields and result values, retention; `docs/planning.md`: step 4 status and final manual test item "Log page shows the order, the denied and the timed-out call with rule; REQ link opens"; `CLAUDE.md` layout row `SnowMcp.Manager` lists the page "Log" – verify: owner reads them at the final manual test
-- [ ] 5.2 Merge with the parallel `Connection` and `MCP clients` changes: rebase on whichever merged first and keep the navigation order `Connection`, `Catalog & permissions`, `Log`, `MCP clients` in `MainViewModel`, `MainWindow.xaml` and the `manager-shell` delta – verify: `MainViewModelTests.Log_after_catalog_and_page_switches`, `openspec validate --all --strict`
+- [x] 5.2 Merge with the parallel `Connection` and `MCP clients` changes: rebase on whichever merged first and keep the navigation order `Connection`, `Catalog & permissions`, `Log`, `MCP clients` in `MainViewModel`, `MainWindow.xaml` and the `manager-shell` delta – verify: `MainViewModelTests.Log_after_catalog_and_page_switches`, `openspec validate --all --strict`
 - [x] 5.3 Full run – verify: `dotnet test --solution SnowMcp.slnx`, `openspec validate --all --strict`, `python3 build/check-licenses.py SnowMcp.slnx`, CI green on Windows and Linux, `git diff main -- Directory.Packages.props` empty
 
 ## Workflow follow-up
