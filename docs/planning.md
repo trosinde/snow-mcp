@@ -20,7 +20,7 @@ Snow MCP follows the same frame as the other MCP servers (AzDO, SonarQube, Polar
 | 1 ✓ | Repository frame: OpenSpec change `setup-repository` – done (PRs #2–#4, setup applied, signing certificate in `build/signing/SnowMcp.cer`, change archived) | – |
 | 2 ✓ | Architecture decision from spike 2 (done: pipe service); approvals tool from spike 3 (done) | 1 |
 | 3 ✓ | Concept document: architecture and open points decided (PR #5) | 2 |
-| **4** | **Feature changes in OpenSpec** – pipe service and Edge lifecycle done (`add-session-service`, PR #7); catalog read and search done (`add-catalog-read`, PR #10, MCP server `--stdio`); permissions, approval window and Manager shell done (`add-catalog-permissions`, PR #13); ordering, own requests and people lookup done (`add-ordering-and-requests`, PR #16); approvals tool (`add-pending-approvals`); Connection page with forget session (`add-connection-page`); next: release and packaging, client page copied 1:1 from AzDO-mcp #7 | 3 + repository frame |
+| **4** | **Feature changes in OpenSpec** – pipe service and Edge lifecycle done (`add-session-service`, PR #7); catalog read and search done (`add-catalog-read`, PR #10, MCP server `--stdio`); permissions, approval window and Manager shell done (`add-catalog-permissions`, PR #13); ordering, own requests and people lookup done (`add-ordering-and-requests`, PR #16); approvals tool (`add-pending-approvals`); Connection page with forget session (`add-connection-page`); Log page and JSON-line tool call log implemented (`add-log-page`, PR open, final manual test pending); next: release and packaging, client page copied 1:1 from AzDO-mcp #7 | 3 + repository frame |
 | 5 | Implementation | 4 |
 
 Names: repo `trosinde/snow-mcp`, server `snow-mcp.exe`, Manager `SnowMcp.Manager.exe`, MCP server name `servicenow`.
@@ -100,6 +100,9 @@ Tray icon: petrol rounded square with a snowflake and a mint dot, so it differs 
 - Installation per user without admin rights (Velopack) plus ZIP; update source and footer "Update available" as in AzDO MCP.
 - Program folder `%LOCALAPPDATA%\SnowMcp\`, data folder `%LOCALAPPDATA%\SnowMcpData\` (log, cache), settings in `%APPDATA%\SnowMcp\`, as decided for Outlook MCP (decision 0020 there).
 - Log page with every tool call, its rule and the result (Allowed, asked, denied, timed out).
+- Log page (`add-log-page`, owner decisions 2026-12-14): the item name is shown only in the call details, not as a
+  list column; retention is fixed at 30 days with no setting; the Log change does not change the start page
+  ("Catalog & permissions"; Connection while no instance is set).
 - Self-signed code signing, repo hardening, CI checks, manual in the release output, README from the user's view, "Getting started" deck in the family look.
 - Session (cookies, token): cookies only in the Edge profile of the session service (`%LOCALAPPDATA%\SnowMcpData\EdgeProfile`), the token only inside Edge; "Sign out & forget session" on the Connection page deletes the profile (decided 2026-12-14).
 - Connection page (`add-connection-page`, owner decisions 2026-12-14): the user's display name is shown on the page after a test (memory only, never logged or written); a change of the instance host empties the catalog cache automatically, permission rules stay; the session service's `forgetSession` request deletes its Edge profile.
@@ -123,6 +126,7 @@ Tray icon: petrol rounded square with a snowflake and a mint dot, so it differs 
   - Ordering on the real instance: one order with Ask and `Order` (REQ number and link returned, request visible in ServiceNow), one denied, one refused by the default rule; `snow_get_request` by REQ and by RITM number (the dot-walked "me" filter on `sc_req_item`), `snow_list_my_requests`, `snow_find_user` for a colleague; whether `order_now` needs `sysparm_requested_for` when the form has no "Requested for".
   - Approvals on the real instance: `snow_list_my_approvals` with one own and one delegated approval (checks the direction of `sys_user_delegate`: the user is `delegate`), item details and form values shown, `since` with today's date (checks that `sys_created_on` literals compare in UTC), the link opens the approval with Approve and Reject.
   - Connection page: connect to the real instance from the page (comments in `settings.json` kept), `Test connection` shows the user's name (`user_display_name` present), `Sign in again`, `Sign out & forget session` (profile folder gone, next call signs in, note whether the MFA window appeared), pill while the confirmation window is shown.
+  - Log page shows the order, the denied and the timed-out call with rule; REQ link opens.
   - Features: sign-in, search, read, open in ServiceNow, one approved order, pending approvals.
 
 ## MCP tools (draft)

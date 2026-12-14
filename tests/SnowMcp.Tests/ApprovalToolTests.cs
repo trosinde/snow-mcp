@@ -213,12 +213,15 @@ public class ApprovalToolTests
         var cache = new ListCache();
         await new ToolExecutor(() => Fixtures.Settings(), _api, cache, _log, () => new PermissionLoad(_rules.Clone(), false), _time)
             .ExecuteAsync(Tool, Args.Of(new { }), TestContext.Current.CancellationToken);
-        var line = Assert.Single(_log.Lines);
+        var line = Assert.Single(_log.Records);
         Assert.Equal(Tool, line.Tool);
-        Assert.Null(line.Failure);
+        Assert.Equal(ToolResult.Ok, line.Result);
+        Assert.Null(line.Error);
         Assert.Equal(3, line.Results);
         Assert.Null(line.SysId);
-        Assert.Equal((null, null), _log.Details.Single());
+        Assert.Null(line.Rule);
+        Assert.False(line.Asked);
+        Assert.Null(line.Request);
         Assert.Empty(cache.Batches);
     }
 }

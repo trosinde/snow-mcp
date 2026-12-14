@@ -16,7 +16,9 @@ internal static class StdioServer
 {
     public static async Task<int> RunAsync(AppPaths paths)
     {
-        var log = new FileToolLog(paths.LogDirectory, TimeProvider.System);
+        // Retention of old log files (spec tool-call-log); in the background, never on stdout.
+        _ = Task.Run(() => ToolLogRetention.Run(paths.LogDirectory));
+        var log = new FileToolLog(paths.LogDirectory);
         var cache = CatalogCache.For(paths, TimeProvider.System, message => Console.Error.WriteLine(message));
         await using var api = new SessionSnowApi(new NamedPipeConnector(UserPipes.SessionPipe(paths)), new ServiceStarter(), TimeProvider.System);
         var permissions = PermissionStore.For(paths);

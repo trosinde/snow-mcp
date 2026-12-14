@@ -50,13 +50,22 @@ public sealed class ToolInvocation
     /// <summary>Clock of the executor, for ages and delegation windows.</summary>
     public TimeProvider Time { get; init; } = TimeProvider.System;
 
-    /// <summary>Set by the handler: <c>sys_id</c> for the log line.</summary>
+    /// <summary>Set by the handler: <c>sys_id</c> for the log record.</summary>
     public string? LogSysId { get; set; }
 
-    /// <summary>Set by the order handler: outcome for the log line (<c>ordered REQ…</c>, <c>denied</c>, …).</summary>
-    public string? LogDetail { get; set; }
+    /// <summary>Set by the order handler: result for the log record; null means ok, or error on failure.</summary>
+    public ToolResult? LogResult { get; set; }
 
-    /// <summary>Set by the order handler: the order rule text for the log line.</summary>
+    /// <summary>Set by the order handler: true when the call went through the approval window.</summary>
+    public bool LogAsked { get; set; }
+
+    /// <summary>Set by the order handler: REQ number of the placed order.</summary>
+    public string? LogRequest { get; set; }
+
+    /// <summary>Set by the order handler: <c>sys_id</c> of the placed request.</summary>
+    public string? LogRequestSysId { get; set; }
+
+    /// <summary>Set by the order handler: the order rule text for the log record.</summary>
     public string? LogRule { get; set; }
 }
 

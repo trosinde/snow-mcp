@@ -356,7 +356,7 @@ public class CatalogToolTests
         Assert.Equal(2, model["choices"]!.AsArray().Count);
         Assert.True((bool)vars.Single(v => (string?)v!["name"] == "onboarding")!["fields_not_readable"]!);
         Assert.Equal("cmn_cost_center", (string?)vars.Single(v => (string?)v!["name"] == "cost_center")!["reference_table"]);
-        Assert.Equal(Fixtures.Laptop, _log.Lines.Single().SysId);
+        Assert.Equal(Fixtures.Laptop, _log.Records.Single().SysId);
     }
 
     [Fact]
@@ -385,7 +385,8 @@ public class CatalogToolTests
         var result = await CallRaw("snow_search_items", new { query = "laptop" });
         Assert.True(result.IsError);
         Assert.Equal("Sign-in to snow.example.local did not finish within 2 minutes.", result.Text);
-        Assert.Equal("Sign-in to snow.example.local did not finish within 2 minutes.", _log.Lines.Single().Failure);
+        Assert.Equal("Sign-in to snow.example.local did not finish within 2 minutes.", _log.Records.Single().Error);
+        Assert.Equal(ToolResult.Error, _log.Records.Single().Result);
     }
 
     [Fact]
@@ -413,8 +414,11 @@ public class CatalogToolTests
     public async Task Search_term_is_not_logged()
     {
         await Call("snow_search_items", new { query = "laptop" });
-        var line = Assert.Single(_log.Lines);
-        Assert.Equal(("snow_search_items", (string?)null, 2, (string?)null), line);
+        var line = Assert.Single(_log.Records);
+        Assert.Equal(("snow_search_items", ToolResult.Ok, 2), (line.Tool, line.Result, line.Results));
+        Assert.Null(line.Error);
+        Assert.Null(line.SysId);
+        Assert.DoesNotContain("laptop", JsonSerializer.Serialize(line, ToolCallRecord.Json), StringComparison.OrdinalIgnoreCase);
     }
 }
 

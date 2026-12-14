@@ -1,9 +1,11 @@
 using System.Windows;
+using System.Windows.Threading;
 using SnowMcp.Core;
 using SnowMcp.Core.Approval;
 using SnowMcp.Core.Catalog;
 using SnowMcp.Core.Permissions;
 using SnowMcp.Core.Session;
+using SnowMcp.Core.Tools;
 using SnowMcp.Manager.Core.Approval;
 using SnowMcp.Manager.Core.Settings;
 using SnowMcp.Manager.Core.ViewModels;
@@ -25,6 +27,7 @@ public partial class App : Application, IDisposable
     private MainWindow? _main;
     private ApprovalHost? _host;
     private SessionSnowApi? _api;
+    private DispatcherTimer? _retention;
     private bool _exiting;
 
     protected override void OnStartup(StartupEventArgs e)
@@ -49,7 +52,10 @@ public partial class App : Application, IDisposable
         var page = new CatalogPageViewModel(Settings, _api, cache, PermissionStore.For(paths), time);
         var connection = new ConnectionPageViewModel(Settings, new SettingsWriter(paths.SettingsFile), _api, _api, page, cache, time,
             new WpfDispatcher(Dispatcher), new WpfDialogs());
-        var vm = new MainViewModel(page, [ConnectionPageViewModel.Entry(connection), MainViewModel.CatalogPage(page)], ConnectionPageViewModel.StartKey(Settings()));
+        var log = new LogPageViewModel(new ToolCallLogReader(paths.LogDirectory, time), Settings, cache.Snapshot, new WpfDialogs(), time);
+        StartLogRetention(paths.LogDirectory);
+        var vm = new MainViewModel(page, [ConnectionPageViewModel.Entry(connection), MainViewModel.CatalogPage(page), MainViewModel.LogPage(log)],
+            ConnectionPageViewModel.StartKey(Settings()));
         _main = new MainWindow { DataContext = vm };
 
         _host = new ApprovalHost(new NamedPipeAcceptor(UserPipes.ManagerPipe(paths)));
@@ -62,6 +68,15 @@ public partial class App : Application, IDisposable
         _tray.OpenRequested += (_, _) => OpenMain();
         _tray.ExitRequested += async (_, _) => await ExitAsync();
         OpenMain();
+    }
+
+    /// <summary>Log retention (spec tool-call-log): at start and once a day, in the background.</summary>
+    private void StartLogRetention(string directory)
+    {
+        _ = Task.Run(() => ToolLogRetention.Run(directory));
+        _retention = new DispatcherTimer { Interval = TimeSpan.FromHours(24) };
+        _retention.Tick += (_, _) => Task.Run(() => ToolLogRetention.Run(directory));
+        _retention.Start();
     }
 
     private async Task ShowOtherAndExitAsync(string pipe)
@@ -168,6 +183,8 @@ public partial class App : Application, IDisposable
 
     public void Dispose()
     {
+        _retention?.Stop();
+        _retention = null;
         _tray?.Dispose();
         _tray = null;
         _host?.DisposeAsync().AsTask().GetAwaiter().GetResult();

@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System.Text.Json.Nodes;
 using SnowMcp.Core.Permissions;
 using SnowMcp.Core.Tools;
@@ -183,7 +184,8 @@ public class PeopleToolTests
     {
         await Find(new { query = "Muster" });
         Assert.Empty(_cache.Batches);
-        var line = Assert.Single(_log.Lines);
-        Assert.Equal(("snow_find_user", null, 1, null), line);
+        var line = Assert.Single(_log.Records);
+        Assert.Equal(("snow_find_user", ToolResult.Ok, null, 1, null), (line.Tool, line.Result, line.Error, line.Results, line.SysId));
+        Assert.DoesNotContain("Muster", JsonSerializer.Serialize(line, ToolCallRecord.Json), StringComparison.OrdinalIgnoreCase);
     }
 }

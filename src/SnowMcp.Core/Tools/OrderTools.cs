@@ -70,13 +70,13 @@ public static class OrderTools
         var check = VariableCheck.Run(item.Variables, variables);
         if (check.NotOrderableReason is { } reason)
         {
-            call.LogDetail = "refused";
+            call.LogResult = ToolResult.Refused;
             throw new SessionException(NotOrderableHere(name, reason, itemUrl));
         }
 
         if (!check.Ok)
         {
-            call.LogDetail = "refused";
+            call.LogResult = ToolResult.Refused;
             throw new SessionException(check.Message);
         }
 
@@ -84,7 +84,7 @@ public static class OrderTools
         call.LogRule = effective.OrderRuleText;
         if (effective.Order == Access.Blocked)
         {
-            call.LogDetail = "blocked";
+            call.LogResult = ToolResult.Blocked;
             throw new SessionException(Blocked(name, effective.OrderRuleText));
         }
 
@@ -96,15 +96,18 @@ public static class OrderTools
                 : await call.Approvals.RequestAsync(await RequestAsync(call, item, check, effective).ConfigureAwait(false), ct).ConfigureAwait(false);
             if (outcome != ApprovalOutcome.Approved)
             {
-                call.LogDetail = outcome switch
+                // Only Denied and TimedOut went through the approval window; without the Manager none was shown.
+                call.LogAsked = outcome is ApprovalOutcome.Denied or ApprovalOutcome.TimedOut;
+                call.LogResult = outcome switch
                 {
-                    ApprovalOutcome.Denied => "denied",
-                    ApprovalOutcome.TimedOut => "timed out",
-                    _ => "no Manager",
+                    ApprovalOutcome.Denied => ToolResult.Denied,
+                    ApprovalOutcome.TimedOut => ToolResult.TimedOut,
+                    _ => ToolResult.Error,
                 };
                 throw new SessionException(ApprovalTexts.Of(outcome, call.Approvals?.Timeout ?? TimeSpan.FromMinutes(2)));
             }
 
+            call.LogAsked = true;
             approval = ApprovedInManager;
         }
 
@@ -115,16 +118,18 @@ public static class OrderTools
         }
         catch (OrderOutcomeUnknownException ex)
         {
-            call.LogDetail = "outcome unknown";
+            call.LogResult = ToolResult.Error;
             throw new SessionException(OutcomeUnknown, ex);
         }
         catch (OrderRefusedException ex)
         {
-            call.LogDetail = "refused by ServiceNow";
+            call.LogResult = ToolResult.Refused;
             throw new SessionException(ex.Message, ex);
         }
 
-        call.LogDetail = $"ordered {placed.Number}";
+        call.LogResult = ToolResult.Ordered;
+        call.LogRequest = placed.Number;
+        call.LogRequestSysId = placed.SysId;
         var json = new JsonObject
         {
             ["number"] = placed.Number,

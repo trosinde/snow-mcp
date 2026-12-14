@@ -9,6 +9,7 @@ public sealed class NavIconConverter : IValueConverter
     public object Convert(object value, Type targetType, object parameter, CultureInfo culture) => (value as string) switch
     {
         "plug" => "",
+        "list" => "",
         _ => "",
     };
 

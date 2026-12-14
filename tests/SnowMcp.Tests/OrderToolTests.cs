@@ -85,7 +85,9 @@ public class OrderToolTests
         Assert.True(r.IsError);
         Assert.Equal("Ordering Standard Laptop is blocked in Snow MCP Manager (Blocked, default).", r.Text);
         Assert.Empty(_api.Posts);
-        Assert.Equal(("blocked", "Blocked, default"), _log.Details.Single());
+        var record = _log.Records.Single();
+        Assert.Equal((ToolResult.Blocked, "Blocked, default", false, null), (record.Result, record.Rule, record.Asked, record.Request));
+        Assert.Equal(Fixtures.Laptop, record.SysId);
     }
 
     [Fact]
@@ -103,7 +105,9 @@ public class OrderToolTests
         var post = Assert.Single(_api.Posts);
         Assert.Contains("\"model\":\"14\"", post.Body, StringComparison.Ordinal);
         Assert.Empty(((FakeGate)_gate!).Requests);
-        Assert.Equal(("ordered REQ0010001", "Allowed, set on the item"), _log.Details.Single());
+        var record = _log.Records.Single();
+        Assert.Equal((ToolResult.Ordered, "Allowed, set on the item", false), (record.Result, record.Rule, record.Asked));
+        Assert.Equal(("REQ0010001", "f0000000000000000000000000000001", Fixtures.Laptop), (record.Request, record.RequestSysId, record.SysId));
     }
 
     [Fact]
@@ -124,13 +128,17 @@ public class OrderToolTests
         Assert.Equal(
             [new FormValue("Requested for", "Max Muster"), new FormValue("Model", "14 inch"), new FormValue("Comments", "Projekt Phoenix")],
             request.Values);
+        var record = _log.Records.Single();
+        Assert.Equal((ToolResult.Ordered, true, "Ask, set on the item", "REQ0010001"), (record.Result, record.Asked, record.Rule, record.Request));
+        Assert.Equal("f0000000000000000000000000000001", record.RequestSysId);
+        Assert.Null(record.Error);
     }
 
     [Theory]
-    [InlineData(ApprovalOutcome.Denied, "Denied by the user.", "denied")]
-    [InlineData(ApprovalOutcome.TimedOut, "No answer – denied after 2 minutes.", "timed out")]
-    [InlineData(ApprovalOutcome.ManagerUnavailable, "Snow MCP Manager is not running – approval not possible.", "no Manager")]
-    public async Task Ask_not_approved_orders_nothing(ApprovalOutcome outcome, string text, string detail)
+    [InlineData(ApprovalOutcome.Denied, "Denied by the user.", ToolResult.Denied, true)]
+    [InlineData(ApprovalOutcome.TimedOut, "No answer – denied after 2 minutes.", ToolResult.TimedOut, true)]
+    [InlineData(ApprovalOutcome.ManagerUnavailable, "Snow MCP Manager is not running – approval not possible.", ToolResult.Error, false)]
+    public async Task Ask_not_approved_orders_nothing(ApprovalOutcome outcome, string text, ToolResult result, bool asked)
     {
         Rule(Access.Ask);
         _gate = new FakeGate(outcome);
@@ -138,7 +146,9 @@ public class OrderToolTests
         Assert.True(r.IsError);
         Assert.Equal(text, r.Text);
         Assert.Empty(_api.Posts);
-        Assert.Equal(detail, _log.Details.Single().Detail);
+        var record = _log.Records.Single();
+        Assert.Equal((result, asked, "Ask, set on the item", text), (record.Result, record.Asked, record.Rule, record.Error));
+        Assert.Null(record.Request);
     }
 
     [Fact]
@@ -169,6 +179,8 @@ public class OrderToolTests
             r.Text);
         Assert.Empty(((FakeGate)_gate!).Requests);
         Assert.Empty(_api.Posts);
+        Assert.Equal(ToolResult.Refused, _log.Records.Single().Result);
+        Assert.False(_log.Records.Single().Asked);
     }
 
     [Fact]
@@ -189,6 +201,7 @@ public class OrderToolTests
             "No answer from the session service. The order may have been placed – check snow_list_my_requests before ordering again.",
             r.Text);
         Assert.Single(_api.Posts);
+        Assert.Equal(ToolResult.Error, _log.Records.Single().Result);
     }
 
     [Fact]
@@ -197,6 +210,7 @@ public class OrderToolTests
         Rule(Access.Allowed);
         _api.On("POST /api/sn_sc/servicecatalog/items/", "order-now-400.json", 400);
         Assert.Equal("ServiceNow refused the order (HTTP 400): Mandatory variable missing", (await Order(Valid)).Text);
+        Assert.Equal(ToolResult.Refused, _log.Records.Single().Result);
     }
 
     [Fact]
@@ -208,6 +222,7 @@ public class OrderToolTests
         Assert.Equal(
             $"Standard Laptop cannot be ordered here: it needs an attachment. Order it in ServiceNow: https://snow.example.local/sp?id=sc_cat_item&sys_id={Fixtures.Laptop}",
             (await Order(new { sys_id = Fixtures.Laptop, variables = new { requested_for = Max, model = "14" } })).Text);
+        Assert.Equal(ToolResult.Refused, _log.Records.Single().Result);
     }
 
     [Fact]
@@ -221,14 +236,18 @@ public class OrderToolTests
         var dir = Directory.CreateTempSubdirectory("snowmcp-log-").FullName;
         try
         {
-            var log = new FileToolLog(dir, TimeProvider.System);
+            var log = new FileToolLog(dir);
             var executor = new ToolExecutor(() => Fixtures.Settings(), _api, new ListCache(), log, () => new PermissionLoad(_rules.Clone(), false));
             await executor.ExecuteAsync("snow_order_item", Args.Of(Valid), "Claude Code", TestContext.Current.CancellationToken);
             var line = File.ReadAllText(Directory.GetFiles(dir).Single());
-            Assert.Contains("outcome=\"ordered REQ0010001\"", line, StringComparison.Ordinal);
-            Assert.Contains("rule=\"Allowed, set on the item\"", line, StringComparison.Ordinal);
+            Assert.StartsWith("calls-", Path.GetFileName(Directory.GetFiles(dir).Single()), StringComparison.Ordinal);
+            Assert.Contains("\"result\":\"ordered\"", line, StringComparison.Ordinal);
+            Assert.Contains("\"request\":\"REQ0010001\"", line, StringComparison.Ordinal);
+            Assert.Contains("\"rule\":\"Allowed, set on the item\"", line, StringComparison.Ordinal);
             Assert.DoesNotContain("Projekt Phoenix", line, StringComparison.Ordinal);
             Assert.DoesNotContain(Max, line, StringComparison.Ordinal);
+            Assert.DoesNotContain("Max Muster", line, StringComparison.Ordinal);
+            Assert.DoesNotContain("Muster", line, StringComparison.Ordinal);
         }
         finally
         {

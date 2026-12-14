@@ -133,6 +133,26 @@ new files are then ignored and fall to retention when the feature returns.
 
 ## Open Questions
 
-- Show the item name in the list too (extra column `Item`), or only in the details? Planned: details only, to keep
-  the six columns of the task; easy to add.
-- Should the retention period be a setting? Planned: fixed 30 days, as in AzDO.
+None left. Decided by the owner on 2026-12-14 (recorded in `docs/planning.md`): the item name is shown only in the
+details panel, not as a list column; retention is fixed at 30 days, no setting.
+
+## Implementation notes
+
+- D7: the file dialog is the existing `IDialogs.SaveFile` of the Manager groundwork (PR #25, WPF `WpfDialogs`), not a
+  new `IFileDialogs`; links open through `IDialogs.OpenUrl`, so the view model tests check them on Linux.
+- D3: on Windows the writer opens with `FileShare.Read | FileShare.Delete`. On other systems .NET maps share modes to
+  advisory `flock` locks and only `FileShare.None` takes an exclusive one, so the writer uses `FileShare.None` there;
+  this keeps the parallel-writer test meaningful on the Linux CI job. The reader treats an `IOException` as "read
+  next time".
+- D2: `asked` is set when the call went through the approval window (approved, denied, timed out). "Manager not
+  running" resolves to Ask but shows no window, so it is logged as `error` without `asked`; this keeps the page filter
+  `Asked` ("calls that opened an approval window") exact.
+- D6: pill colours use the groundwork `Pill`/`StatusLevel` and the theme brushes `OkBg/OkFg`, `WarnBg/WarnFg`,
+  `ErrBg/ErrFg` through the `ToneBg`/`ToneFg` converters; no new theme entries were needed.
+- D7: the CSV column `Result` holds the log name of the result (`ok`, `ordered`, `timed out`, …) with ` (asked)`
+  appended; the REQ number is in its own column `Request`.
+- D4: the page implements `IActivatablePage` of the Connection change (#28): `MainViewModel` calls `Activate` when the
+  page becomes current in the visible window and `Deactivate` when it is left or the window is hidden; the view runs
+  its 1 s `DispatcherTimer` only while `IsActive`, instead of its own `IsVisibleChanged` hook.
+- `snow_get_request` logs the request `sys_id` only (its argument, a REQ or RITM number, is not logged); the details
+  panel shows that `sys_id` as the request with its link.

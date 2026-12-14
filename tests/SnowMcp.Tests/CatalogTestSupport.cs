@@ -92,18 +92,9 @@ internal sealed class FakeSnowApi : ISnowApi
 
 internal sealed class ListToolLog : IToolLog
 {
-    public List<(string Tool, string? Failure, int Results, string? SysId)> Lines { get; } = [];
+    public List<ToolCallRecord> Records { get; } = [];
 
-    public List<string?> Clients { get; } = [];
-
-    public List<(string? Detail, string? Rule)> Details { get; } = [];
-
-    public void Write(string tool, string? failure, int results, TimeSpan duration, string? sysId, string? client = null, string? detail = null, string? rule = null)
-    {
-        Lines.Add((tool, failure, results, sysId));
-        Clients.Add(client);
-        Details.Add((detail, rule));
-    }
+    public void Write(ToolCallRecord record) => Records.Add(record);
 }
 
 internal sealed class ListCache : ICatalogCacheWriter

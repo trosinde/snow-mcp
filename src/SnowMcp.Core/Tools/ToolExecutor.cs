@@ -10,7 +10,7 @@ public sealed record ToolCallResult(string Text, bool IsError);
 
 /// <summary>
 /// Single entry for every tool call (design D9): checks the instance and the arguments, runs the handler, maps
-/// failures to one sentence and writes the log line. The permission change adds its Read check here.
+/// failures to one sentence and writes the log record. The permission change adds its Read check here.
 /// </summary>
 public sealed class ToolExecutor(
     Func<SnowSettings> settings,
@@ -81,7 +81,7 @@ public sealed class ToolExecutor(
 
             if (ToolSetting(tool.Name) is { } setting && setting(rules.Settings) == Access.Blocked)
             {
-                return Done(tool.Name, ToolBlocked(tool.Name), 0, null);
+                return Done(tool.Name, ToolBlocked(tool.Name), 0, null, ToolResult.Blocked);
             }
 
             var catalog = new CatalogClient(api);
@@ -99,7 +99,7 @@ public sealed class ToolExecutor(
                 Time = _time,
             };
             var output = await tool.Handler(call).ConfigureAwait(false);
-            log.Write(tool.Name, null, output.Results, _time.GetElapsedTime(started), call.LogSysId, client, call.LogDetail, call.LogRule);
+            log.Write(Record(tool.Name, call.LogResult ?? ToolResult.Ok, null, output.Results, call.LogSysId));
             return new ToolCallResult(output.Json.ToJsonString(Output), false);
         }
         catch (ToolArgumentException ex)
@@ -115,10 +115,26 @@ public sealed class ToolExecutor(
             return Done(tool.Name, ex.Message, 0, call?.LogSysId);
         }
 
-        ToolCallResult Done(string name, string error, int results, string? sysId)
+        ToolCallResult Done(string name, string error, int results, string? sysId, ToolResult? result = null)
         {
-            log.Write(name, error, results, _time.GetElapsedTime(started), sysId, client, call?.LogDetail, call?.LogRule);
+            log.Write(Record(name, result ?? call?.LogResult ?? ToolResult.Error, error, results, sysId));
             return new ToolCallResult(error, true);
         }
+
+        ToolCallRecord Record(string name, ToolResult result, string? error, int results, string? sysId) => new()
+        {
+            Time = _time.GetUtcNow().UtcDateTime,
+            Tool = name,
+            Client = client,
+            Result = result,
+            Error = error,
+            Results = results,
+            Ms = (long)_time.GetElapsedTime(started).TotalMilliseconds,
+            SysId = sysId,
+            Rule = call?.LogRule,
+            Asked = call?.LogAsked ?? false,
+            Request = call?.LogRequest,
+            RequestSysId = call?.LogRequestSysId,
+        };
     }
 }
