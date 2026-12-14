@@ -3,7 +3,6 @@ using SnowMcp.Core.Catalog;
 using SnowMcp.Core.Permissions;
 using SnowMcp.Core.Session;
 using SnowMcp.Manager.Core.Mvvm;
-using SnowMcp.Manager.Core.Platform;
 using SnowMcp.Manager.Core.Settings;
 using SnowMcp.Manager.Core.ViewModels;
 
@@ -528,44 +527,5 @@ internal sealed class FakeSessionControl : ISessionControl
         {
             throw Failure;
         }
-    }
-}
-
-internal sealed class FakeDialogs : IDialogs
-{
-    public bool Answer { get; set; }
-
-    public List<(string Title, string Message, string Confirm)> Asked { get; } = [];
-
-    public bool Confirm(string title, string message) => Confirm(title, message, "OK");
-
-    public bool Confirm(string title, string message, string confirmText)
-    {
-        Asked.Add((title, message, confirmText));
-        return Answer;
-    }
-
-    public void Info(string title, string message)
-    {
-    }
-
-    public void ShowError(string title, string message)
-    {
-    }
-
-    public string? SaveFile(string title, string defaultName, string filter) => null;
-
-    public string? PickFolder(string title) => null;
-
-    public void OpenUrl(string url)
-    {
-    }
-
-    public void OpenFolder(string path)
-    {
-    }
-
-    public void CopyText(string text)
-    {
     }
 }

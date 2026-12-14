@@ -1,4 +1,5 @@
 using SnowMcp.Core.Session;
+using SnowMcp.Core.Tools;
 using SnowMcp.Manager.Core.ViewModels;
 
 namespace SnowMcp.Tests;
@@ -7,14 +8,21 @@ namespace SnowMcp.Tests;
 public sealed class ManagerShellTests : IDisposable
 {
     private readonly ConnectionFixture _f = new();
+    private readonly ClientTestProfile _clients = new();
 
-    public void Dispose() => _f.Dispose();
+    public void Dispose()
+    {
+        _f.Dispose();
+        _clients.Dispose();
+    }
 
     private MainViewModel Main(out ConnectionPageViewModel connection)
     {
         var catalog = _f.Catalog();
         connection = _f.Page(catalog);
-        return new MainViewModel(catalog, [ConnectionPageViewModel.Entry(connection), MainViewModel.CatalogPage(catalog)],
+        var log = new LogPageViewModel(new ToolCallLogReader(Path.Join(_f.Root, "logs"), _f.Time), () => SnowSettings.Empty, () => null, _f.Dialogs, _f.Time);
+        return new MainViewModel(catalog,
+            [ConnectionPageViewModel.Entry(connection), MainViewModel.CatalogPage(catalog), MainViewModel.LogPage(log), MainViewModel.ClientsPage(_clients.Page())],
             ConnectionPageViewModel.StartKey(SnowSettings.Load(_f.SettingsFile)));
     }
 
@@ -22,7 +30,7 @@ public sealed class ManagerShellTests : IDisposable
     public void Connection_first_and_start_page()
     {
         var main = Main(out var connection);
-        Assert.Equal(["Connection", "Catalog & permissions"], main.NavItems.Select(n => n.Title));
+        Assert.Equal(["Connection", "Catalog & permissions", "Log", "MCP clients"], main.NavItems.Select(n => n.Title));
         Assert.Equal(ConnectionPageViewModel.Key, main.Current.Key);
         Assert.Same(connection, main.Page);
 
