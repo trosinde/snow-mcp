@@ -12,7 +12,7 @@
 - [x] 2.1 `ToolCallLogReader` with per-file offsets, partial last line read next time, bad lines skipped, new day file picked up, 30-day window (D4) – verify: `ToolLogReaderTests.Reads_only_new_records`, `ToolLogReaderTests.Partial_line_read_later`, `ToolLogReaderTests.Damaged_line_skipped`, `ToolLogReaderTests.New_day_file`
 - [x] 2.2 `ToolCallCsv.Write` (D7) – verify: `ToolCallCsvTests.Header_bom_and_semicolons`, `ToolCallCsvTests.Formula_prefixed`, `ToolCallCsvTests.Quotes_and_line_breaks`
 - [x] 2.3 `ToolLogRetention.Run` (D8): `calls-`, `server-`, `service-` older than 30 days deleted, others and files in use kept – verify: `ToolLogRetentionTests.Old_file_removed` (spec dates 2026-11-13 / 2026-11-14 on 2026-12-14), `ToolLogRetentionTests.Unknown_file_kept`, `ToolLogRetentionTests.Locked_file_skipped` (Windows only)
-- [ ] 2.4 `StdioServer` runs the retention at start without writing to stdout – verify: `McpProcessTests` (old `calls-` file in `SNOWMCP_DATA` gone after start, stdout only MCP)
+- [x] 2.4 `StdioServer` runs the retention at start without writing to stdout – verify: `McpProcessTests` (old `calls-` file in `SNOWMCP_DATA` gone after start, stdout only MCP)
 
 ## 3. View model (Manager.Core, Linux-testable)
 
@@ -34,7 +34,7 @@
 
 - [ ] 5.1 `docs/development.md`: log folder, `calls-yyyyMMdd.jsonl` fields and result values, retention; `docs/planning.md`: step 4 status and final manual test item "Log page shows the order, the denied and the timed-out call with rule; REQ link opens"; `CLAUDE.md` layout row `SnowMcp.Manager` lists the page "Log" – verify: owner reads them at the final manual test
 - [ ] 5.2 Merge with the parallel `Connection` and `MCP clients` changes: rebase on whichever merged first and keep the navigation order `Connection`, `Catalog & permissions`, `Log`, `MCP clients` in `MainViewModel`, `MainWindow.xaml` and the `manager-shell` delta – verify: `MainViewModelTests.Log_after_catalog_and_page_switches`, `openspec validate --all --strict`
-- [ ] 5.3 Full run – verify: `dotnet test --solution SnowMcp.slnx`, `openspec validate --all --strict`, `python3 build/check-licenses.py SnowMcp.slnx`, CI green on Windows and Linux, `git diff main -- Directory.Packages.props` empty
+- [x] 5.3 Full run – verify: `dotnet test --solution SnowMcp.slnx`, `openspec validate --all --strict`, `python3 build/check-licenses.py SnowMcp.slnx`, CI green on Windows and Linux, `git diff main -- Directory.Packages.props` empty
 
 ## Workflow follow-up
 
