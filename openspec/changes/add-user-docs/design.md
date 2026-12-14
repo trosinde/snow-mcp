@@ -37,10 +37,15 @@ Alternative considered: referencing the test project's fakes (`FakeSnowApi`, fix
 The tray menu of Snow MCP is a Windows Forms `ContextMenuStrip` with "Open" and "Exit", not a WPF view. It is
 described in text only.
 
-### D4 Manual build copied, PDF in the release later
-`Build-Manual.ps1` and `ManualBuilder` are copied and renamed (`SnowMcp-Manual.html/.pdf`). CI does not build the
-manual yet (CI check steps stay as they are); the release workflow of `add-packaging` gets the PDF step after that
-change is merged.
+### D4 Manual build copied, PDF in the release
+`Build-Manual.ps1` and `ManualBuilder` are copied and renamed (`SnowMcp-Manual.html/.pdf`). As in AzDO MCP,
+`Build-Release.ps1` builds the PDF before signing and packaging, copies it into the pack folder (so setup and portable
+ZIP contain it) and as `SnowMcp-Manual-<version>.pdf` into the release output, where `release.yml` requires it. CI
+builds the HTML (no Edge needed) as a step of `Build and test (Windows)`, so the check names stay.
+
+### D6 Approval window rows
+Rendering the approval window showed that its rows were empty: `ApprovalViewModel.Rows` returned value tuples, whose
+fields WPF cannot bind. They become `FormValue` records (`Label`, `Value`), the same type as the form values.
 
 ### D5 Pictures are committed from the workflow artifact
 WPF renders only on Windows. The workflow uploads the PNGs; they are inspected and committed by hand. File names are
@@ -50,5 +55,4 @@ fixed so links in the manual and README keep working.
 
 - Pictures go stale when a view changes → the workflow runs on every PR that touches the Manager; the PR author
   commits the new artifact.
-- The release footer (update status) comes with `add-packaging`; pictures rendered before that show only
-  "Version 0.1.0" → render again after the merge.
+- The tray menu is not pictured; its two entries are described in the text.

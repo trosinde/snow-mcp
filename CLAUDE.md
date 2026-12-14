@@ -37,7 +37,10 @@ Source of truth for scope and decisions: `docs/planning.md`; on conflict it wins
 | `openspec/` | specs and changes (spec-driven); read before changing behaviour |
 | `docs/planning.md` | scope, decisions, open spikes (source of truth) |
 | `docs/development.md` | developer docs: build, tests, workflows, repository setup |
-| `build/` | `Build-Release.ps1` and `Test-ReleaseSignatures.ps1` (release, spec `packaging`), `check-licenses.py`, `sbom.slnf`, repository setup (`Setup-Repository.ps1`, `Test-RepositorySetup.ps1`, `RepositoryState.ps1`), `signing/SnowMcp.cer` |
+| `docs/manual/` | user manual (English), `images/` are screenshots of the real views from `tools/Screenshots` |
+| `docs/assets/` | README pictures |
+| `tools/Screenshots` | dev-only WPF tool that renders the real views with placeholder data to PNG (Windows, workflow `screenshots.yml`) |
+| `build/` | `Build-Release.ps1` and `Test-ReleaseSignatures.ps1` (release, spec `packaging`), `Build-Manual.ps1` + `ManualBuilder/` (manual, not in `SnowMcp.slnx`), `check-licenses.py`, `sbom.slnf`, repository setup (`Setup-Repository.ps1`, `Test-RepositorySetup.ps1`, `RepositoryState.ps1`), `signing/SnowMcp.cer` |
 
 ## Commands
 
@@ -46,17 +49,20 @@ dotnet build SnowMcp.slnx
 dotnet test --solution SnowMcp.slnx               # all tests (Microsoft.Testing.Platform)
 openspec validate --all --strict
 python3 build/check-licenses.py SnowMcp.slnx      # no GPL/AGPL dependency
+pwsh ./build/Build-Manual.ps1 -SkipPdf            # manual as HTML -> artifacts/manual
+dotnet run -c Release -p:Version=0.1.0 --project tools/Screenshots -- .   # re-render screenshots (Windows)
 ```
 
 ## CI and repository
 
-- `ci.yml`: `Build and test (Windows)`, `OpenSpec validate`, `Core tests (Linux) and licences`
+- `ci.yml`: `Build and test (Windows)` (also builds the manual HTML), `OpenSpec validate`, `Core tests (Linux) and licences`
   (`build/check-licenses.py`). Keep these check names: the ruleset "main protection" requires the first two.
 - `security.yml`: CodeQL (C#) and SCA (CycloneDX SBOM + Grype, fails on high or critical).
 - `signing-test.yml`: runs `build/Build-Release.ps1` with a throwaway certificate and checks that tampered
   executables fail.
-- `release.yml`: on tag `v*.*.*` (or manual with `tag`) signed setup, portable ZIP, Velopack files, SBOM, checksums
-  as GitHub release. Only the owner tags.
+- `release.yml`: on tag `v*.*.*` (or manual with `tag`) signed setup, portable ZIP, Velopack files, SBOM, checksums,
+  manual PDF as GitHub release. Only the owner tags.
+- `screenshots.yml`: renders the manual and README pictures on Windows when the Manager changes (artifact `screenshots`).
 - Repository state as code: `build/RepositoryState.ps1`, applied by `build/Setup-Repository.ps1` and audited by
   `build/Test-RepositorySetup.ps1` (or `/setup-repository`). Owner only, local session with `gh` admin rights;
   cloud sessions cannot set rulesets or secrets.

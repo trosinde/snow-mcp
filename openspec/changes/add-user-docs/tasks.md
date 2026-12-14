@@ -14,7 +14,8 @@
 ## 3. Manual build
 
 - [x] 3.1 `build/Build-Manual.ps1` and `build/ManualBuilder` copied and renamed, `Markdig` pinned centrally and referenced only by `ManualBuilder` (D4) – verify: `pwsh ./build/Build-Manual.ps1 -SkipPdf` writes `artifacts/manual/SnowMcp-Manual.html` on Linux; `python3 build/check-licenses.py SnowMcp.slnx` green
-- [ ] 3.2 Release workflow builds `SnowMcp-Manual-<version>.pdf` and attaches it – after `add-packaging` (PR #29) is merged; verify: release dry run lists the PDF
+- [x] 3.2 `Build-Release.ps1` builds the PDF into the package and as `SnowMcp-Manual-<version>.pdf`; `release.yml` requires it; CI builds the HTML – verify: workflow `Signing test` (runs `Build-Release.ps1` on Windows) green on the PR; `Build and test (Windows)` uploads `manual-html`
+- [x] 3.3 Approval window rows bound to `FormValue` records (D6) – verify: `ApprovalTests.Window_texts`; `approval.png` shows Catalog, Rule, Ordered as and Price
 
 ## 4. README and developer docs
 

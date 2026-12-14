@@ -213,10 +213,11 @@ Manual runs of the Manager write into your real client files; the backup keeps t
 
 | Workflow | Trigger | Jobs and result |
 |---|---|---|
-| [CI](../.github/workflows/ci.yml) | push to `main`, pull request, manual | `Build and test (Windows)`: restore, build (warnings as errors), tests, failed tests as annotations, artifact `test-results-Windows`. `OpenSpec validate`: `openspec validate --all --strict`. Both are required checks for `main`. `Core tests (Linux) and licences`: build and tests on Linux, `build/check-licenses.py`. |
+| [CI](../.github/workflows/ci.yml) | push to `main`, pull request, manual | `Build and test (Windows)`: restore, build (warnings as errors), tests, failed tests as annotations, artifact `test-results-Windows`, manual as HTML (artifact `manual-html`). `OpenSpec validate`: `openspec validate --all --strict`. Both are required checks for `main`. `Core tests (Linux) and licences`: build and tests on Linux, `build/check-licenses.py`. |
 | [Security](../.github/workflows/security.yml) | push to `main`, pull request, weekly, manual | `CodeQL (C#)` and `SCA (dependencies)`: CycloneDX SBOM of `build/sbom.slnf`, Grype scan, fails on high or critical. Not required by the ruleset. |
 | [Signing test](../.github/workflows/signing-test.yml) | pull request that changes `src/SnowMcp.Manager`, `Directory.Packages.props`, the release scripts or workflows, or `dotnet-tools.json`; manual | runs `build/Build-Release.ps1` with a self-signed test certificate (trusted only on the runner) and checks that a patched, an unsigned and a foreign-signed executable in the portable ZIP fail `build/Test-ReleaseSignatures.ps1`. Publishes nothing, needs no secret. |
-| [Release](../.github/workflows/release.yml) | tag `v*.*.*`; manual with an existing `tag` | builds, tests, signs with `SIGNING_PFX_BASE64` / `SIGNING_PFX_PASSWORD` (a regular release without them fails), SBOM + Grype (fails on high or critical), GitHub release with all assets. |
+| [Release](../.github/workflows/release.yml) | tag `v*.*.*`; manual with an existing `tag` | builds, tests, signs with `SIGNING_PFX_BASE64` / `SIGNING_PFX_PASSWORD` (a regular release without them fails), SBOM + Grype (fails on high or critical), GitHub release with all assets (the manual PDF is required). |
+| [Screenshots](../.github/workflows/screenshots.yml) | pull request that changes `src/SnowMcp.Manager`, `src/SnowMcp.Manager.Core`, `tools/Screenshots` or the workflow; manual | `Render screenshots (Windows)`: renders the manual and README pictures from the real views (see [Screenshots](#screenshots)), artifact `screenshots`. Commits nothing; not required. |
 
 ## Release
 
@@ -237,6 +238,7 @@ package, runs `vpk pack` (pinned in `dotnet-tools.json`) and checks the signatur
 | `SnowMcp-win-Setup.exe` | per-user installer, no UAC: `%LOCALAPPDATA%\SnowMcp\current\`, Start menu "Snow MCP Manager" |
 | `SnowMcp-<version>-portable.zip` | Manager and server without `Update.exe`; footer "Portable", no updates |
 | `SnowMcp-<version>-full.nupkg`, `RELEASES`, `releases.win.json`, `assets.win.json` | Velopack update files |
+| `SnowMcp-Manual-<version>.pdf` | user manual (also in the package as `SnowMcp-Manual.pdf`) |
 | `SnowMcp-<version>-sbom.cdx.json` | CycloneDX SBOM of the release build |
 | `SHA256SUMS.txt` | SHA-256 of every asset |
 
@@ -252,7 +254,40 @@ Updates: the installed Manager reads `%APPDATA%\SnowMcp\update.json` (no feed is
 
 `source` can also be an https folder or a local or UNC folder with the Velopack files. Footer: `Version <v> ·
 Updates: up to date`, `Update available (<v>)` (link, asks with "Update now"), `Updates: not configured`,
-`Updates: error`, or `Portable`. There is no user manual in the release yet (own change).
+`Updates: error`, or `Portable`.
+
+## User manual
+
+The user manual is Markdown in [`docs/manual/`](manual/index.md): `index.md` (title page and contents) and the chapters
+`NN-name.md`, English, with pictures from `docs/manual/images/`. Quote UI texts and messages exactly as the program shows
+them (specs and code constants), and use placeholders only. `build/Build-Manual.ps1` turns it into one document
+(`build/ManualBuilder`, Markdig; a build tool, not in `SnowMcp.slnx`, not shipped):
+
+```powershell
+pwsh ./build/Build-Manual.ps1 -SkipPdf      # HTML only, any OS -> artifacts/manual/SnowMcp-Manual.html
+pwsh ./build/Build-Manual.ps1               # HTML and PDF (Windows, headless Edge with a temporary profile)
+```
+
+The HTML has a title page, a table of contents, a page break per chapter and the pictures embedded; a missing picture
+becomes a visible placeholder. CI builds the HTML on every pull request; `Build-Release.ps1` builds the PDF, puts it
+into the package as `SnowMcp-Manual.pdf` and next to the setup as `SnowMcp-Manual-<version>.pdf`.
+
+## Screenshots
+
+The pictures in `docs/manual/images/` and `docs/assets/` (README) are rendered from the real WPF views by the dev tool
+`tools/Screenshots` (not in `SnowMcp.slnx`, no NuGet package). It builds the Manager's view models as `App.xaml.cs`
+does, on a temporary profile, with an in-memory ServiceNow and session service (`FakeSnow`) and placeholder data only
+(`https://snow.example.local`, “Max Muster”, `REQ0010001`, `sys_id`s like `a0000000000000000000000000000001`); no
+pipe, Edge or network is used, and the temporary profile path is shown as `C:\Users\max.muster`. WPF renders only on
+Windows: the workflow `Screenshots` runs it for every pull request that changes the Manager and uploads the artifact
+`screenshots`. Download it (`gh run download <run> -n screenshots`), look at every picture for real data and commit
+the files. Locally on Windows:
+
+```powershell
+dotnet run -c Release -p:Version=0.1.0 --project tools/Screenshots -- .
+```
+
+The file names are fixed; [`docs/manual/images/README.md`](manual/images/README.md) lists them.
 
 ## Repository setup
 
@@ -298,9 +333,15 @@ build/
   sbom.slnf               shipped projects for the SBOM
   Build-Release.ps1       release build: test, publish, sign, portable ZIP, Velopack setup
   Test-ReleaseSignatures.ps1  signature check of the release output
+  Build-Manual.ps1        user manual as HTML and PDF (ManualBuilder/, not in SnowMcp.slnx)
   signing/SnowMcp.cer     public part of the signing certificate
+tools/
+  Screenshots/            renders the manual and README pictures from the real views (Windows, not shipped)
 docs/
   planning.md             scope and decisions (source of truth)
+  development.md          this document
+  manual/                 user manual (English); images/ are screenshots of the real views
+  assets/                 README pictures
 openspec/                 requirements, decisions, tasks (spec-driven)
 ```
 

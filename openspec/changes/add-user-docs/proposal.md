@@ -17,11 +17,15 @@ assistant and what happens with their data – with pictures of the real program
 - New `build/Build-Manual.ps1` and `build/ManualBuilder` (copied from AzDO MCP and renamed): the manual as one HTML
   (any OS) and PDF (Windows, headless Edge). `ManualBuilder` references `Markdig`, pinned in
   `Directory.Packages.props` and used by no shipped project.
+- The manual ships: `build/Build-Release.ps1` puts `SnowMcp-Manual.pdf` into the package (setup and portable ZIP) and
+  `SnowMcp-Manual-<version>.pdf` into the release output; `release.yml` requires it as an asset; CI builds the HTML in
+  `Build and test (Windows)` (check name unchanged).
+- Fix found while rendering: the approval window's rows `Catalog`, `Rule`, `Ordered as` and `Price` were empty (value
+  tuples cannot be bound in WPF); `ApprovalViewModel.Rows` now holds `FormValue` records.
 - `README.md` rewritten from the user's view: what it does, hero screenshot, install, first steps, example
   questions, security and privacy, links to the manual and to `docs/development.md`.
 - `docs/development.md`: sections "User manual" and "Screenshots"; `CLAUDE.md` layout.
-- Not in this change: the "Getting started" deck; wiring the PDF into the release workflow, which comes with the
-  release pipeline (`add-packaging`, PR #29) and is added here only after that change is merged.
+- Not in this change: the "Getting started" deck. The screenshot tool and workflow were merged ahead (PR #31).
 
 ## Capabilities
 
@@ -33,6 +37,8 @@ None.
 
 ## Impact
 
-- New files only, plus `README.md`, `docs/development.md`, `CLAUDE.md` and `Directory.Packages.props` (`Markdig`).
-- `SnowMcp.Core`, `SnowMcp.Server`, `SnowMcp.Manager.Core` and `SnowMcp.Manager` are not changed and get no package.
+- New files, plus `README.md`, `docs/development.md`, `CLAUDE.md`, `Directory.Packages.props` (`Markdig`),
+  `build/Build-Release.ps1`, `.github/workflows/release.yml`, `ci.yml` and `signing-test.yml` (paths).
+- `SnowMcp.Manager.Core` (`ApprovalViewModel.Rows`) and `SnowMcp.Manager` (`ApprovalWindow.xaml`): the row fix only.
+  `SnowMcp.Core`, `SnowMcp.Server`, `SnowMcp.Manager.Core` get no package.
 - CI: new workflow `Screenshots` (check `Render screenshots (Windows)`, not required); existing check names unchanged.
