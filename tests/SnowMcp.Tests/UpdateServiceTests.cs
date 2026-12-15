@@ -117,6 +117,21 @@ public class UpdateServiceTests
         Assert.Equal($"{Version} · Portable", footer.Text);
     }
 
+    [Theory]
+    [InlineData("0.2.0-rc.1", true)]
+    [InlineData("0.2.0", false)]
+    [InlineData("", false)]
+    public void Prerelease_installation_follows_prereleases(string installed, bool expected)
+    {
+        Assert.Equal(expected, UpdateSettings.IncludePrereleases(installed));
+    }
+
+    [Fact]
+    public void Running_manager_checks_every_six_hours()
+    {
+        Assert.Equal(TimeSpan.FromHours(6), UpdateSettings.CheckInterval);
+    }
+
     [Fact]
     public void Update_json_next_to_settings()
     {
@@ -124,7 +139,7 @@ public class UpdateServiceTests
         try
         {
             var paths = new AppPaths(Path.Join(dir, "data"), Path.Join(dir, "settings.json"), "");
-            Assert.Null(UpdateSettings.Load(paths).Source);
+            Assert.Equal("github:trosinde/snow-mcp", UpdateSettings.Load(paths).Source);
             Assert.True(UpdateSettings.Load(paths).CheckOnStart);
 
             File.WriteAllText(Path.Join(dir, "update.json"), """{ "source": "github:owner/repo", "checkOnStart": false }""");
@@ -133,7 +148,7 @@ public class UpdateServiceTests
             Assert.False(s.CheckOnStart);
 
             File.WriteAllText(Path.Join(dir, "update.json"), "{ damaged");
-            Assert.Null(UpdateSettings.Load(paths).Source);
+            Assert.Equal(UpdateSettings.DefaultSource, UpdateSettings.Load(paths).Source);
         }
         finally
         {

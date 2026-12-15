@@ -74,8 +74,8 @@ A missing file means all defaults: Read Allowed, Order Blocked, People lookup an
 
 | Key | Meaning |
 |---|---|
-| `source` | `github:<owner>/<repo>`, an `https://` folder, or a local or UNC folder with the release files |
-| `checkOnStart` | `false` turns off the check at start; default on |
+| `source` | `github:<owner>/<repo>`, an `https://` folder, or a local or UNC folder with the release files; default `github:trosinde/snow-mcp`; `""` turns updates off |
+| `checkOnStart` | `false` turns off the checks at start and every six hours; default on |
 
 ## Links into ServiceNow
 

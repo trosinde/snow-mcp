@@ -2,13 +2,14 @@ using SnowMcp.Core;
 using SnowMcp.Manager.Core.Clients;
 using SnowMcp.Manager.Core.Mvvm;
 using SnowMcp.Manager.Core.Platform;
+using SnowMcp.Manager.Core.Settings;
 using SnowMcp.Manager.Core.Updates;
 using Velopack;
 using Velopack.Sources;
 
 namespace SnowMcp.Manager;
 
-/// <summary>Velopack behind <see cref="IUpdateBackend"/> (copied from AzDO MCP). The feed comes from update.json.</summary>
+/// <summary>Velopack behind <see cref="IUpdateBackend"/> (copied from AzDO MCP). The feed comes from update.json, else GitHub releases.</summary>
 public sealed class VelopackUpdateBackend : IUpdateBackend
 {
     private readonly UpdateManager _manager;
@@ -17,7 +18,7 @@ public sealed class VelopackUpdateBackend : IUpdateBackend
     private VelopackUpdateBackend(UpdateManager manager) => _manager = manager;
 
     /// <summary>Null when no source is configured.</summary>
-    public static VelopackUpdateBackend? Create(UpdateSettings settings)
+    public static VelopackUpdateBackend? Create(UpdateSettings settings, string installedVersion)
     {
         ArgumentNullException.ThrowIfNull(settings);
         if (string.IsNullOrWhiteSpace(settings.Source))
@@ -27,7 +28,7 @@ public sealed class VelopackUpdateBackend : IUpdateBackend
 
         var source = settings.Source.Trim();
         IUpdateSource feed = source.StartsWith("github:", StringComparison.OrdinalIgnoreCase)
-            ? new GithubSource("https://github.com/" + source["github:".Length..].Trim('/'), null, false)
+            ? new GithubSource("https://github.com/" + source["github:".Length..].Trim('/'), null, UpdateSettings.IncludePrereleases(installedVersion))
             : source.StartsWith("http", StringComparison.OrdinalIgnoreCase)
                 ? new SimpleWebSource(source)
                 : new SimpleFileSource(new DirectoryInfo(source));
@@ -48,7 +49,9 @@ public sealed class VelopackUpdateBackend : IUpdateBackend
         }
 
         await _manager.DownloadUpdatesAsync(_pending, progress, ct).ConfigureAwait(false);
-        _manager.ApplyUpdatesAndRestart(_pending.TargetFullRelease);
+        // Velopack stops every process running from the install folder (snow-mcp.exe, the session service and with
+        // its Job Object the Edge instance) before it swaps the files; the Manager comes back minimized in the tray.
+        _manager.ApplyUpdatesAndRestart(_pending.TargetFullRelease, [AutostartService.MinimizedArgument]);
     }
 }
 
@@ -64,11 +67,15 @@ public static class Updater
         ArgumentNullException.ThrowIfNull(env);
         var installed = env.IsInstalled;
         var settings = UpdateSettings.Load(paths);
-        var updates = new UpdateService(installed ? VelopackUpdateBackend.Create(settings) : null, installed);
+        var updates = new UpdateService(installed ? VelopackUpdateBackend.Create(settings, ProductInfo.Version) : null, installed);
         var footer = new FooterViewModel(updates, dialogs, dispatcher);
-        if (settings.CheckOnStart)
+        if (settings.CheckOnStart && installed)
         {
+            // Silent check at start and every six hours while the Manager runs (family update standard).
             _ = updates.CheckAsync();
+            var timer = new System.Windows.Threading.DispatcherTimer { Interval = UpdateSettings.CheckInterval };
+            timer.Tick += (_, _) => _ = updates.CheckAsync();
+            timer.Start();
         }
 
         return footer;

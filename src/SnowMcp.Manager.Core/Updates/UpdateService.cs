@@ -17,7 +17,18 @@ public sealed class UpdateSettings
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
     /// <summary>Velopack release folder (https://… or a local or UNC path) or <c>github:owner/repo</c>.</summary>
-    public string? Source { get; set; }
+    /// <summary>Feed without update.json: the GitHub releases of this repository (family update standard).</summary>
+    public const string DefaultSource = "github:trosinde/snow-mcp";
+
+    /// <summary>How often the running Manager checks again after the check at start.</summary>
+    public static readonly TimeSpan CheckInterval = TimeSpan.FromHours(6);
+
+    /// <summary>Velopack release folder, web address or "github:owner/repo"; "" turns updates off.</summary>
+    public string? Source { get; set; } = DefaultSource;
+
+    /// <summary>A prerelease installation (version with '-') also follows prereleases; a regular one does not.</summary>
+    public static bool IncludePrereleases(string installedVersion) =>
+        !string.IsNullOrEmpty(installedVersion) && installedVersion.Contains('-', StringComparison.Ordinal);
 
     public bool CheckOnStart { get; set; } = true;
 
@@ -187,7 +198,7 @@ public sealed class FooterViewModel : ObservableObject
         }
 
         if (!_dialogs.Confirm(ConfirmTitle,
-                $"Install version {_updates.AvailableVersion}?\n\nRunning snow-mcp.exe processes are stopped; the MCP clients start them again on the next call. The Manager restarts afterwards.",
+                $"Install version {_updates.AvailableVersion}?\n\nRunning snow-mcp.exe processes and their Edge are stopped; the MCP clients start them again on the next call. The Manager restarts in the tray afterwards.",
                 "Update now"))
         {
             return;
