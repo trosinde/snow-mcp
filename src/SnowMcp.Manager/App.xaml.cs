@@ -162,9 +162,10 @@ public partial class App : Application, IDisposable
             case TrayCommand.Approvals:
                 if (_approvals.Count > 0)
                 {
-                    foreach (var w in _approvals)
+                    Stack();
+                    foreach (var w in _approvals.ToList())
                     {
-                        w.Activate();
+                        w.Reveal();
                     }
                 }
                 else
@@ -272,7 +273,7 @@ public partial class App : Application, IDisposable
         {
             w.UpdateLayout();
             var height = double.IsNaN(w.ActualHeight) || w.ActualHeight <= 0 ? 560 : w.ActualHeight;
-            w.Left = area.Right - w.Width - 12;
+            w.Left = Math.Max(area.Left, area.Right - w.Width - 12);
             w.Top = Math.Max(area.Top, bottom - height);
             bottom = w.Top - 8;
         }
