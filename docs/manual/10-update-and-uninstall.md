@@ -2,9 +2,11 @@
 
 ## Update
 
-Snow MCP Manager has no built-in update source. You (or your IT) decide whether and where updates come from with a small file next to your settings. Updates exist only for the installed version (`SnowMcp-win-Setup.exe`), not for the portable version.
+The installed version (`SnowMcp-win-Setup.exe`) keeps itself up to date: at start and every six hours while it runs, the Manager checks the GitHub releases of the project. The footer shows the result; a click on “Update available” asks before anything is installed. Running `snow-mcp.exe` processes and their Edge are stopped, the update is installed and the Manager restarts in the tray; your MCP clients start the server again on their next call. A prerelease installation (for example 0.2.0-rc.1) also gets newer prereleases, a regular one only regular releases. The portable version has no updates.
 
-### Set up an update source
+### Use another update source
+
+Without further setting the source is GitHub releases of the project. You (or your IT) can name another source, or turn updates off with `"source": ""`, in a small file next to your settings.
 
 Create the file `%APPDATA%\SnowMcp\update.json`:
 
@@ -22,7 +24,7 @@ Create the file `%APPDATA%\SnowMcp\update.json`:
 
 A folder or web address must contain the update files of every release (`RELEASES`, `releases.win.json`, `assets.win.json` and the `.nupkg` packages).
 
-Optionally, `"checkOnStart": false` turns off the automatic check at start:
+Optionally, `"checkOnStart": false` turns off the automatic checks (at start and every six hours):
 
 ```json
 { "source": "github:trosinde/snow-mcp", "checkOnStart": false }
@@ -38,7 +40,7 @@ At the bottom left, the Manager shows the version and the update status, e.g. �
 |---|---|
 | “Updates: up to date” | The source was checked; there is no newer version. |
 | “Update available (<version>)” | A newer version is ready. The text is a link. |
-| “Updates: not configured” | Installed version, but no `update.json` or no `source` in it. |
+| “Updates: not configured” | Installed version, updates turned off with `"source": ""` in `update.json`. |
 | “Updates: checking …” | The check is running. |
 | “Installing update …” | The update is being downloaded and installed. |
 | “Updates: error” | Check or installation failed, e.g. the source is not reachable. |

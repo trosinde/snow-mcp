@@ -29,7 +29,7 @@ After installation the files are here:
 | `%LOCALAPPDATA%\SnowMcp\current\SnowMcp.Manager.exe` | Manager |
 | `%LOCALAPPDATA%\SnowMcp\current\snow-mcp.exe` | MCP server and session service. This path stays the same after every update; the entries in the MCP clients never need to be changed. |
 | `%LOCALAPPDATA%\SnowMcp\current\SnowMcp-Manual.pdf` | This manual |
-| `%APPDATA%\SnowMcp\` | Your settings: instance (`settings.json`), catalog rules (`permissions.json`), update source (`update.json`) |
+| `%APPDATA%\SnowMcp\` | Your settings: instance (`settings.json`), catalog rules (`permissions.json`), update source (`update.json`, optional) |
 | `%LOCALAPPDATA%\SnowMcpData\` | Edge profile of the session service, catalog cache and log. Created on the first start. |
 
 Settings and data are outside the program folder, so updates, uninstall and a new installation keep them.
