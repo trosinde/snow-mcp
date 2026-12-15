@@ -43,6 +43,26 @@ public partial class ApprovalWindow : Window
         Close();
     }
 
+    /// <summary>Brings the window back when it is minimized, hidden behind others or positioned off screen.</summary>
+    public void Reveal()
+    {
+        if (_done)
+        {
+            return;
+        }
+
+        if (WindowState == WindowState.Minimized)
+        {
+            WindowState = WindowState.Normal;
+        }
+
+        Show();
+        Topmost = false;
+        Topmost = true;
+        Activate();
+        Focus();
+    }
+
     private void Tick()
     {
         Countdown.Text = _vm.Countdown;

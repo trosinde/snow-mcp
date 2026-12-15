@@ -19,7 +19,8 @@ public sealed class ToolExecutor(
     IToolLog log,
     Func<PermissionLoad>? permissions = null,
     TimeProvider? time = null,
-    Approval.IApprovalGate? approvals = null)
+    Approval.IApprovalGate? approvals = null,
+    Func<bool>? paused = null)
 {
     private readonly Func<PermissionLoad> _permissions = permissions ?? (() => new PermissionLoad(new PermissionSettings(), false));
 
@@ -67,6 +68,11 @@ public sealed class ToolExecutor(
         try
         {
             args.RejectUnknown(tool.ArgumentNames);
+            if (paused?.Invoke() == true)
+            {
+                return Done(tool.Name, PauseSwitch.PausedText, 0, null, ToolResult.Denied);
+            }
+
             var current = settings();
             if (current.Instance is null)
             {

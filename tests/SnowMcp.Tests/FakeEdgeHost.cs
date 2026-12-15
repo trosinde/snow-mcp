@@ -73,6 +73,6 @@ internal sealed class ListLog : ISessionLog
 {
     public List<string> Lines { get; } = [];
 
-    public void Write(string operation, string? method, string? path, int? status, TimeSpan duration) =>
+    public void Write(string operation, string? method, string? path, int? status, TimeSpan duration, string? detail = null) =>
         Lines.Add($"{operation} {method} {path} {status}");
 }

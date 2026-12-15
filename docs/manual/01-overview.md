@@ -49,7 +49,32 @@ The navigation on the left has four pages:
 
 The window opens on “Connection” as long as no instance is set, otherwise on “Catalog & permissions”. The footer shows the version and the update status.
 
-Closing the window only hides it: the Manager keeps running in the notification area of the taskbar (petrol square with a snowflake), so approval windows can still appear. Double-click the icon or choose “Open” in its menu to show the window again; “Exit” ends the Manager and denies all open approval requests. Starting the Manager a second time only brings the running window to the front.
+Closing the window only hides it: the Manager keeps running in the notification area of the taskbar (petrol square with a snowflake), so approval windows can still appear. Starting the Manager a second time only brings the running window to the front.
+
+### Tray icon and menu
+
+The icon shows the state at a glance:
+
+| Icon | Meaning |
+|---|---|
+| Petrol square, no dot | Signed in, or Edge closed until the next call – all fine |
+| Yellow dot | An approval window is open, or the company sign-in waits for your confirmation in Edge |
+| Red dot | No instance set up, or Microsoft Edge not found |
+| Grey with pause bars | All server instances stopped |
+
+A click on the icon opens the menu, a double-click the main window. The menu shows:
+
+- the header with the sign-in state and the number of active AI clients,
+- the instance with its sign-in state – a click opens “Connection”,
+- “Open manager”,
+- “Open approvals (N)” – brings the open approval windows to the front, or opens the “Log” when none is open,
+- “ServiceNow approvals (N) ↗” – the approvals waiting for you in ServiceNow, your own and delegated ones; a click opens your approval list in the portal. The number is read once an hour and when you open the menu; “(–)” means it could not be read yet,
+- “Sign in again” – as on “Connection”,
+- “Stop all server instances” – every tool call of every AI client is denied with “Paused by the user.” until you choose “Resume all server instances”,
+- “Start with Windows” – the Manager starts in the tray when you sign in to Windows. The setup turns it on,
+- “Exit” – ends the Manager and denies all open approval requests.
+
+When the company sign-in asks for a confirmation, or Edge is missing, a notification appears once; a click opens “Connection”.
 
 ## Terms
 

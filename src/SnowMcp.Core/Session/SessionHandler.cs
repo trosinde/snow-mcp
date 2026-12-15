@@ -88,7 +88,7 @@ public sealed class SessionHandler(IEdgeHost edge, Func<SnowSettings> settings, 
         }
         catch (Exception ex) when (ex is SessionException or PageGoneException or TimeoutException or IOException)
         {
-            log.Write("call failed", request.Method, request.Path, null, DateTimeOffset.UtcNow - started);
+            log.Write("call failed", request.Method, request.Path, null, DateTimeOffset.UtcNow - started, ex.Message);
             return SessionResponse.Fail(request.Id, ex.Message);
         }
         finally
@@ -101,18 +101,18 @@ public sealed class SessionHandler(IEdgeHost edge, Func<SnowSettings> settings, 
 /// <summary>Metadata log of the service: operation, method, path without query, status, duration – never values.</summary>
 public interface ISessionLog
 {
-    void Write(string operation, string? method, string? path, int? status, TimeSpan duration);
+    void Write(string operation, string? method, string? path, int? status, TimeSpan duration, string? detail = null);
 }
 
 public sealed class FileSessionLog(string directory, TimeProvider time) : ISessionLog
 {
     private readonly Lock _gate = new();
 
-    public void Write(string operation, string? method, string? path, int? status, TimeSpan duration)
+    public void Write(string operation, string? method, string? path, int? status, TimeSpan duration, string? detail = null)
     {
         var now = time.GetUtcNow();
         var pathOnly = path?.Split('?', 2)[0];
-        var line = $"{now:O} {operation} {method ?? "-"} {pathOnly ?? "-"} {(status?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "-")} {duration.TotalMilliseconds:0}ms";
+        var line = $"{now:O} {operation} {method ?? "-"} {pathOnly ?? "-"} {(status?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "-")} {duration.TotalMilliseconds:0}ms" + (string.IsNullOrWhiteSpace(detail) ? "" : " " + detail.ReplaceLineEndings(" "));
         try
         {
             lock (_gate)

@@ -25,6 +25,9 @@ public partial class App : Application, IDisposable
     private readonly List<ApprovalWindow> _approvals = [];
     private Mutex? _single;
     private TrayIcon? _tray;
+    private TrayMenuWindow? _menu;
+    private TrayViewModel? _trayVm;
+    private DispatcherTimer? _trayTimer;
     private MainWindow? _main;
     private ApprovalHost? _host;
     private SessionSnowApi? _api;
@@ -64,16 +67,139 @@ public partial class App : Application, IDisposable
         _main = new MainWindow { DataContext = vm };
 
         _host = new ApprovalHost(new NamedPipeAcceptor(UserPipes.ManagerPipe(paths)));
-        _host.Requested += (_, r) => Dispatcher.BeginInvoke(() => ShowApproval(r));
-        _host.Closed += (_, id) => Dispatcher.BeginInvoke(() => _approvals.FirstOrDefault(w => w.RequestId == id)?.CloseQuietly());
+        _host.Requested += (_, r) => Dispatcher.BeginInvoke(() =>
+        {
+            ShowApproval(r);
+            _trayVm?.Refresh();
+        });
+        _host.Closed += (_, id) => Dispatcher.BeginInvoke(() =>
+        {
+            _approvals.FirstOrDefault(w => w.RequestId == id)?.CloseQuietly();
+            _trayVm?.Refresh();
+        });
         _host.ShowRequested += (_, _) => Dispatcher.BeginInvoke(OpenMain);
         _host.Start();
 
+        SessionSnowApi api = _api;
+        _trayVm = new TrayViewModel(Settings, api, () => _host?.Pending.Count ?? 0, PauseSwitch.For(paths), WindowsRunKey.Autostart(),
+            ct => new ApprovalClient(api, time).CountAsync(ct), time, new WpfDispatcher(Dispatcher));
+        CreateTray(connection);
+        _main.Footer.DataContext = Updater.CreateFooter(paths, env, dialogs, new WpfDispatcher(Dispatcher));
+        if (!e.Args.Contains(AutostartService.MinimizedArgument))
+        {
+            OpenMain();
+        }
+    }
+
+    /// <summary>Tray icon and menu (spec manager-shell): the same form as in the other MCP servers of the family.</summary>
+    private void CreateTray(ConnectionPageViewModel connection)
+    {
+        var tray = _trayVm!;
         _tray = new TrayIcon();
         _tray.OpenRequested += (_, _) => OpenMain();
-        _tray.ExitRequested += async (_, _) => await ExitAsync();
-        _main.Footer.DataContext = Updater.CreateFooter(paths, env, dialogs, new WpfDispatcher(Dispatcher));
+        _tray.MenuRequested += (_, _) => ShowMenu();
+        _tray.BalloonClicked += (_, _) => OpenPage(ConnectionPageViewModel.Key);
+        _menu = new TrayMenuWindow { DataContext = tray };
+        _menu.CommandChosen += async (_, c) => await OnTrayCommandAsync(c, connection);
+        tray.PropertyChanged += (_, a) =>
+        {
+            if (a.PropertyName is nameof(TrayViewModel.Tooltip) or nameof(TrayViewModel.OverallLevel) or nameof(TrayViewModel.IsStopped))
+            {
+                UpdateTrayIcon();
+            }
+        };
+        tray.BalloonRequested += (_, b) => _tray?.ShowBalloon(b.Title, b.Text, b.Warning);
+        tray.Refresh();
+        UpdateTrayIcon();
+
+        // Sign-in state every 10 s (never starts the service); the ServiceNow approvals once an hour.
+        _trayTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(10) };
+        _trayTimer.Tick += (_, _) =>
+        {
+            _ = tray.PollAsync();
+            _ = tray.RefreshSnowApprovalsAsync(TrayViewModel.SnowApprovalsInterval);
+        };
+        _trayTimer.Start();
+        _ = tray.PollAsync();
+    }
+
+    private void UpdateTrayIcon()
+    {
+        if (_trayVm is { } tray && _tray is not null)
+        {
+            _tray.SetStatus(TrayIcon.StateOf(tray), tray.Tooltip);
+        }
+    }
+
+    private void ShowMenu()
+    {
+        if (_trayVm is { } tray)
+        {
+            tray.Refresh();
+            _ = tray.RefreshSnowApprovalsAsync(TrayViewModel.SnowApprovalsMenuAge);
+        }
+
+        _menu?.ShowAtCursor();
+    }
+
+    private void OpenPage(string key)
+    {
         OpenMain();
+        (_main?.DataContext as MainViewModel)?.Navigate(key);
+    }
+
+    private async Task OnTrayCommandAsync(TrayCommand command, ConnectionPageViewModel connection)
+    {
+        var tray = _trayVm!;
+        switch (command)
+        {
+            case TrayCommand.Instance:
+                OpenPage(ConnectionPageViewModel.Key);
+                break;
+            case TrayCommand.Open:
+                OpenMain();
+                break;
+            case TrayCommand.Approvals:
+                if (_approvals.Count > 0)
+                {
+                    Stack();
+                    foreach (var w in _approvals.ToList())
+                    {
+                        w.Reveal();
+                    }
+                }
+                else
+                {
+                    OpenPage(MainViewModel.LogKey);
+                }
+
+                break;
+            case TrayCommand.SnowApprovals:
+                if (tray.SnowApprovalsUrl is { } url)
+                {
+                    Browser.Open(url.AbsoluteUri);
+                }
+                else
+                {
+                    OpenPage(ConnectionPageViewModel.Key);
+                }
+
+                break;
+            case TrayCommand.SignIn:
+                OpenPage(ConnectionPageViewModel.Key);
+                await connection.SignInAgainCommand.ExecuteAsync();
+                _ = tray.PollAsync();
+                break;
+            case TrayCommand.StopResume:
+                tray.StopAllCommand.Execute(null);
+                break;
+            case TrayCommand.ToggleAutostart:
+                tray.ToggleAutostartCommand.Execute(null);
+                break;
+            case TrayCommand.Exit:
+                await ExitAsync();
+                break;
+        }
     }
 
     /// <summary>Log retention (spec tool-call-log): at start and once a day, in the background.</summary>
@@ -147,7 +273,7 @@ public partial class App : Application, IDisposable
         {
             w.UpdateLayout();
             var height = double.IsNaN(w.ActualHeight) || w.ActualHeight <= 0 ? 560 : w.ActualHeight;
-            w.Left = area.Right - w.Width - 12;
+            w.Left = Math.Max(area.Left, area.Right - w.Width - 12);
             w.Top = Math.Max(area.Top, bottom - height);
             bottom = w.Top - 8;
         }
@@ -166,6 +292,8 @@ public partial class App : Application, IDisposable
         }
 
         _exiting = true;
+        _trayTimer?.Stop();
+        _menu?.Close();
         if (_host is not null)
         {
             await _host.DenyAllAsync();

@@ -102,7 +102,7 @@ Choose **“Order”** to place exactly this order, or **“Deny”**. Closing t
 
 There is no “Always allow”: the window decides only this one call. To let the assistant order an item without asking, set its Order to “Allowed” on this page.
 
-Several requests get windows of their own, stacked from the bottom right. The Manager must be running for “Ask”: if it is not, the order is refused with “Snow MCP Manager is not running – approval not possible.” Start the Manager and ask the assistant to try again. “Exit” in the tray menu denies all open requests.
+Several requests get windows of their own, stacked from the bottom right. The Manager must be running for “Ask”: if it is not, the order is refused with “Snow MCP Manager is not running – approval not possible.” Start the Manager and ask the assistant to try again. With “Start with Windows” in the tray menu (on after setup) the Manager is always there. “Exit” in the tray menu denies all open requests.
 
 Try the window without ordering anything (from the program folder):
 

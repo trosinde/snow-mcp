@@ -63,4 +63,19 @@ public class EdgeLocatorTests
     private static string CallScriptViaReflection(string m, string p, string? b) =>
         (string)typeof(EdgeHost).GetMethod("CallScript", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!
             .Invoke(null, [m, p, b])!;
+
+    [Fact]
+    public void Edge_environment_drops_compat_layer_and_parent_Edge_variables()
+    {
+        var variables = new System.Collections.Hashtable
+        {
+            ["PATH"] = "C:\\bin", ["__COMPAT_LAYER"] = "Detected", ["EDGE_BROWSER_PID"] = "1", ["EDGE_USER_DATA_DIR"] = "x", ["CHROME_X"] = "y", ["Temp"] = "t",
+        };
+
+        var block = (string)typeof(EdgeHost).Assembly.GetType("SnowMcp.Core.Edge.EdgeProcess")!
+            .GetMethod("EnvironmentBlock", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!
+            .Invoke(null, [variables])!;
+
+        Assert.Equal("PATH=C:\\bin\0Temp=t\0\0", block);
+    }
 }

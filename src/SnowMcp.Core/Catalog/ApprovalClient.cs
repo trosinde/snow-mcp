@@ -79,6 +79,22 @@ public sealed class ApprovalClient(ISnowApi api, TimeProvider time)
         return query + "^ORDERBYDESCsys_created_on";
     }
 
+    /// <summary>Upper bound of <see cref="CountAsync"/>; the tray shows "99+" above it.</summary>
+    public const int MaxCount = 100;
+
+    /// <summary>
+    /// Number of approvals waiting for the user, own and delegated (tray "ServiceNow approvals (N)"): one list query with
+    /// only <c>sys_id</c>, at most <see cref="MaxCount"/>.
+    /// </summary>
+    public async Task<int> CountAsync(CancellationToken ct)
+    {
+        var delegators = await DelegatorsAsync(ct).ConfigureAwait(false);
+        var path = string.Create(CultureInfo.InvariantCulture,
+            $"{Table}/sysapproval_approver?{Q(Query(delegators, null))}&sysparm_fields=sys_id&sysparm_display_value=false&sysparm_limit={MaxCount}");
+        using var doc = await GetAsync(path, ct).ConfigureAwait(false);
+        return CatalogClient.Results(doc).Count;
+    }
+
     /// <summary>One page of pending approvals with their details.</summary>
     public async Task<IReadOnlyList<PendingApproval>> PendingAsync(string? since, int limit, int offset, CancellationToken ct)
     {

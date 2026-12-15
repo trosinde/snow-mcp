@@ -50,7 +50,7 @@ public sealed class EdgeHost(string profileDirectory, EdgeLocator locator, TimeP
             }
 
             await StopCoreAsync().ConfigureAwait(false);
-            await StartCoreAsync(portalUrl, cancellationToken).ConfigureAwait(false);
+            await StartWithRetryAsync(portalUrl, cancellationToken).ConfigureAwait(false);
             await WaitSignedInAsync(timing, cancellationToken).ConfigureAwait(false);
             return this;
         }
@@ -190,6 +190,33 @@ public sealed class EdgeHost(string profileDirectory, EdgeLocator locator, TimeP
 
     private bool IsAlive() => _process is { HasExited: false } && _cdp is { IsClosed: false } && _sessionId is not null;
 
+    /// <summary>An Edge that ends at once is started a second time after its leftovers are cleaned; then the exit code is reported.</summary>
+    private async Task StartWithRetryAsync(Uri portalUrl, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await StartCoreAsync(portalUrl, cancellationToken).ConfigureAwait(false);
+        }
+        catch (EdgeEndedException)
+        {
+            await StopCoreAsync().ConfigureAwait(false);
+            await Task.Delay(TimeSpan.FromSeconds(1), time, cancellationToken).ConfigureAwait(false);
+            try
+            {
+                await StartCoreAsync(portalUrl, cancellationToken).ConfigureAwait(false);
+            }
+            catch (EdgeEndedException ex)
+            {
+                throw new SessionException($"Edge ended right after the start (exit code {ex.ExitCode}).", ex);
+            }
+        }
+    }
+
+    private sealed class EdgeEndedException(uint exitCode) : Exception("Edge ended right after the start.")
+    {
+        public uint ExitCode { get; } = exitCode;
+    }
+
     private async Task StartCoreAsync(Uri portalUrl, CancellationToken cancellationToken)
     {
         var edge = locator.Find();
@@ -228,7 +255,7 @@ public sealed class EdgeHost(string profileDirectory, EdgeLocator locator, TimeP
         {
             if (_process!.HasExited)
             {
-                throw new SessionException("Edge ended right after the start.");
+                throw new EdgeEndedException(_process.ExitCode);
             }
 
             try
@@ -318,21 +345,32 @@ public sealed class EdgeHost(string profileDirectory, EdgeLocator locator, TimeP
         throw new SessionException(SessionErrors.SignInTimeout(host));
     }
 
-    /// <summary>Signed in = the page is on the instance origin and has a token; the value itself is never read.</summary>
+    /// <summary>
+    /// Signed in = the page is on the instance origin, has a token, and the instance accepts it for the current user.
+    /// A token alone is not enough: the public portal page hands one to guests too. The value itself is never read.
+    /// </summary>
     private async Task<bool> IsSignedInAsync(CancellationToken cancellationToken)
     {
         var origin = JsonSerializer.Serialize(_portal!.GetLeftPart(UriPartial.Authority));
-        var value = await TryEvaluateAsync(
+        var ready = await TryEvaluateAsync(
             $"location.origin === {origin} && !window.{ReloadMarker} && document.readyState !== 'loading' && typeof window.g_ck === 'string' && window.g_ck.length > 0",
             cancellationToken).ConfigureAwait(false);
-        return value is { ValueKind: JsonValueKind.True };
+        if (ready is not { ValueKind: JsonValueKind.True })
+        {
+            return false;
+        }
+
+        var accepted = await TryEvaluateAsync(
+            "fetch('/api/now/ui/user/current_user', { headers: { 'Accept': 'application/json', 'X-UserToken': String(window.g_ck || '') }, credentials: 'same-origin', redirect: 'manual', cache: 'no-store' }).then(r => r.status === 200, () => false)",
+            cancellationToken, awaitPromise: true).ConfigureAwait(false);
+        return accepted is { ValueKind: JsonValueKind.True };
     }
 
-    private async Task<JsonElement?> TryEvaluateAsync(string expression, CancellationToken cancellationToken)
+    private async Task<JsonElement?> TryEvaluateAsync(string expression, CancellationToken cancellationToken, bool awaitPromise = false)
     {
         try
         {
-            var result = await _cdp!.SendAsync("Runtime.evaluate", new JsonObject { ["expression"] = expression, ["returnByValue"] = true },
+            var result = await _cdp!.SendAsync("Runtime.evaluate", new JsonObject { ["expression"] = expression, ["returnByValue"] = true, ["awaitPromise"] = awaitPromise },
                 _sessionId, cancellationToken).ConfigureAwait(false);
             return result.TryGetProperty("result", out var r) && r.TryGetProperty("value", out var v) ? v : null;
         }
