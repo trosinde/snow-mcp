@@ -159,23 +159,19 @@
                 </WrapPanel>
             </Border>
 
-            <!-- Search hits -->
-            <Border DockPanel.Dock="Top" Margin="0,0,0,12" MaxHeight="260">
-                <Border.Style>
-                    <Style TargetType="Border" BasedOn="{StaticResource Card}">
+            <!-- Search summary: the table below then shows only the hits -->
+            <TextBlock DockPanel.Dock="Top" Text="{Binding SearchSummary}" Style="{StaticResource Muted}" Margin="0,0,0,10" TextWrapping="Wrap">
+                <TextBlock.Style>
+                    <Style TargetType="TextBlock" BasedOn="{StaticResource Muted}">
+                        <Setter Property="Visibility" Value="Collapsed" />
                         <Style.Triggers>
-                            <DataTrigger Binding="{Binding SearchHits.Count}" Value="0">
-                                <Setter Property="Visibility" Value="Collapsed" />
+                            <DataTrigger Binding="{Binding IsSearching}" Value="True">
+                                <Setter Property="Visibility" Value="Visible" />
                             </DataTrigger>
                         </Style.Triggers>
                     </Style>
-                </Border.Style>
-                <DockPanel>
-                    <TextBlock DockPanel.Dock="Top" Text="Search results" Style="{StaticResource TableHeader}" />
-                    <ListBox ItemsSource="{Binding SearchHits}" ItemTemplate="{StaticResource RowTemplate}" ItemContainerStyle="{StaticResource RowItem}"
-                             BorderThickness="0" VirtualizingPanel.IsVirtualizing="True" />
-                </DockPanel>
-            </Border>
+                </TextBlock.Style>
+            </TextBlock>
 
             <!-- Tree -->
             <Border Style="{StaticResource Card}">
