@@ -160,7 +160,7 @@
             </Border>
 
             <!-- Search summary: the table below then shows only the hits -->
-            <TextBlock DockPanel.Dock="Top" Text="{Binding SearchSummary}" Style="{StaticResource Muted}" Margin="0,0,0,10" TextWrapping="Wrap">
+            <TextBlock DockPanel.Dock="Top" Text="{Binding SearchSummary}" Margin="0,0,0,10" TextWrapping="Wrap">
                 <TextBlock.Style>
                     <Style TargetType="TextBlock" BasedOn="{StaticResource Muted}">
                         <Setter Property="Visibility" Value="Collapsed" />
