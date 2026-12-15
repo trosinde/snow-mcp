@@ -34,6 +34,8 @@ public sealed class CatalogPageViewModel : ObservableObject
     private PermissionSettings _draft = new();
     private string _filter = FilterAll;
     private string _searchText = "";
+    private string? _searched;
+    private readonly Dictionary<string, CatalogRow> _extra = new(StringComparer.Ordinal);
     private string? _error;
     private string _cacheFigures = "";
     private int _catalogCount;
@@ -57,7 +59,7 @@ public sealed class CatalogPageViewModel : ObservableObject
         ClearSearchCommand = new RelayCommand(() =>
         {
             SearchText = "";
-            SearchHits.Clear();
+            ClearSearch();
         });
         ToggleCommand = new AsyncCommand(p => p is CatalogRow r ? ToggleAsync(r) : Task.CompletedTask, null, Fail);
         LoadMoreCommand = new AsyncCommand(p => p is CatalogRow r ? LoadMoreAsync(r) : Task.CompletedTask, null, Fail);
@@ -70,6 +72,13 @@ public sealed class CatalogPageViewModel : ObservableObject
     public ObservableCollection<CatalogRow> Rows { get; } = [];
 
     public ObservableCollection<CatalogRow> SearchHits { get; } = [];
+
+    /// <summary>True after a search: the table then shows only the hits instead of the tree.</summary>
+    public bool IsSearching => _searched is not null;
+
+    public string? SearchSummary => _searched is null
+        ? null
+        : string.Create(CultureInfo.InvariantCulture, $"{SearchHits.Count} results for «{_searched}» in ServiceNow – the table shows only these. Esc in the search field shows the whole catalog again.");
 
     public AsyncCommand RefreshCommand { get; }
 
@@ -203,7 +212,8 @@ public sealed class CatalogPageViewModel : ObservableObject
         OnPropertyChanged(nameof(PeopleLookup));
         OnPropertyChanged(nameof(Approvals));
         _rows.Clear();
-        SearchHits.Clear();
+        _extra.Clear();
+        ClearSearch();
         var all = new CatalogRow(this, RowKind.AllCatalogs, "", "All catalogs", null) { Info = "default" };
         _rows.Add(all);
         if (!HasInstance)
@@ -307,8 +317,36 @@ public sealed class CatalogPageViewModel : ObservableObject
                 _tree.Add(item);
                 SearchHits.Add(ItemRow(item, null));
             }
+
+            _searched = text;
+            OnPropertyChanged(nameof(IsSearching));
+            OnPropertyChanged(nameof(SearchSummary));
         });
         Resolve();
+    }
+
+    private void ClearSearch()
+    {
+        SearchHits.Clear();
+        _searched = null;
+        OnPropertyChanged(nameof(IsSearching));
+        OnPropertyChanged(nameof(SearchSummary));
+        if (_rows.Count > 0)
+        {
+            ApplyFilter();
+        }
+    }
+
+    /// <summary>Items with an own rule that the tree has not loaded yet, so "Overrides only" never misses one.</summary>
+    private void AddOverriddenItems()
+    {
+        var cacheItems = _cache.Snapshot()?["items"] as JsonObject;
+        var inTree = _rows.Where(r => r.Kind == RowKind.Item).Select(r => r.SysId).ToHashSet(StringComparer.Ordinal);
+        foreach (var id in _draft.Items.Keys.Where(id => !inTree.Contains(id) && !_extra.ContainsKey(id)))
+        {
+            var name = cacheItems?[id]?["name"]?.GetValue<string>();
+            _extra[id] = ItemRow(new ItemSummary(id, name, null, [], [], null), null);
+        }
     }
 
     public void Save()
@@ -366,8 +404,9 @@ public sealed class CatalogPageViewModel : ObservableObject
     /// <summary>Resolves every row against the draft and refreshes the view.</summary>
     private void Resolve()
     {
+        AddOverriddenItems();
         var resolver = new PermissionResolver(_draft, _tree);
-        foreach (var row in _rows.Concat(SearchHits))
+        foreach (var row in _rows.Concat(SearchHits).Concat(_extra.Values))
         {
             var effective = row.Kind switch
             {
@@ -394,6 +433,17 @@ public sealed class CatalogPageViewModel : ObservableObject
             _ => true,
         };
 
+        if (IsSearching)
+        {
+            Rows.Clear();
+            foreach (var hit in SearchHits.Where(Match))
+            {
+                Rows.Add(hit);
+            }
+
+            return;
+        }
+
         var keep = new HashSet<CatalogRow>();
         foreach (var r in _rows.Where(r => _filter == FilterAll ? Visible(r) : Match(r)))
         {
@@ -408,6 +458,14 @@ public sealed class CatalogPageViewModel : ObservableObject
         foreach (var r in _rows.Where(keep.Contains))
         {
             Rows.Add(r);
+        }
+
+        if (_filter != FilterAll)
+        {
+            foreach (var r in _extra.Values.Where(Match))
+            {
+                Rows.Add(r);
+            }
         }
     }
 

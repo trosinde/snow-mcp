@@ -106,6 +106,37 @@ public sealed class CatalogPageTests : IDisposable
     }
 
     [Fact]
+    public async Task Search_reduces_the_table_to_the_hits_and_clearing_restores_the_tree()
+    {
+        var page = Page();
+        await page.LoadAsync();
+        page.SearchText = "laptop";
+        await page.SearchAsync();
+        Assert.True(page.IsSearching);
+        Assert.Equal(page.SearchHits.Select(h => h.SysId), page.Rows.Select(r => r.SysId));
+        page.SearchHits[0].ReadChoice = "Blocked";
+        page.Filter = CatalogPageViewModel.FilterOverrides;
+        Assert.Single(page.Rows);
+        page.ClearSearchCommand.Execute(null);
+        Assert.False(page.IsSearching);
+        page.Filter = CatalogPageViewModel.FilterAll;
+        Assert.Equal(5, page.Rows.Count);
+    }
+
+    [Fact]
+    public async Task Overrides_only_lists_overridden_items_that_are_not_loaded_in_the_tree()
+    {
+        var page = Page();
+        await page.LoadAsync();
+        page.SearchText = "laptop";
+        await page.SearchAsync();
+        page.SearchHits.Single(h => h.SysId == Fixtures.Laptop).OrderChoice = "Ask";
+        page.ClearSearchCommand.Execute(null);
+        page.Filter = CatalogPageViewModel.FilterOverrides;
+        Assert.Contains(page.Rows, r => r.SysId == Fixtures.Laptop && r.Kind == RowKind.Item);
+    }
+
+    [Fact]
     public async Task Save_writes_rules_the_server_then_uses()
     {
         var page = Page();
