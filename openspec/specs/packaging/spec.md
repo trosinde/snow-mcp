@@ -49,10 +49,10 @@ user profile.
 - **THEN** the instance URL and the permission rules are still present
 
 ### Requirement: Updates
-The installed Manager SHALL read the update source from `%APPDATA%\SnowMcp\update.json` (none built in), check
-at start when `checkOnStart` is not false, and show the footer status "Updates: up to date", "Update available
-(<version>)", "Updates: not configured" or "Updates: error". An update SHALL be applied only after the user
-confirms "Update now"; the Manager restarts afterwards.
+The installed Manager SHALL take the update source from `%APPDATA%\SnowMcp\update.json`, by default the GitHub
+releases of `trosinde/snow-mcp` (`"source": ""` turns updates off), and show the update state in the footer. An update
+SHALL be applied only after the user confirms "Update now"; running `snow-mcp.exe` processes and their Edge are
+stopped and the Manager restarts minimized in the tray.
 
 #### Scenario: Update available
 - **WHEN** the source has a newer release
@@ -62,9 +62,26 @@ confirms "Update now"; the Manager restarts afterwards.
 - **WHEN** the user cancels the question
 - **THEN** nothing is downloaded and the footer still shows "Update available (<version>)"
 
+#### Scenario: No setup needed
+- **WHEN** `update.json` is missing
+- **THEN** the Manager checks the GitHub releases of `trosinde/snow-mcp`
+
 #### Scenario: No source
-- **WHEN** `update.json` is missing or has no `source`
+- **WHEN** `update.json` contains `"source": ""`
 - **THEN** the footer shows "Updates: not configured"
+
+### Requirement: Update schedule and channel
+The installed Manager SHALL check silently at start and every six hours while it runs, unless the update settings turn
+the check off. A prerelease installation (version with `-`) SHALL also consider prereleases; a regular installation
+SHALL NOT.
+
+#### Scenario: Release while the Manager runs
+- **WHEN** the Manager has been running for a day and a newer release appears
+- **THEN** within six hours the footer shows "Update available (<version>)", and nothing is installed until the user confirms
+
+#### Scenario: Release candidate follows release candidates
+- **WHEN** 0.2.0-rc.1 is installed and 0.2.0-rc.2 is released
+- **THEN** 0.2.0-rc.2 is offered; with 0.1.1 installed it is not
 
 ### Requirement: Build script
 `build/Build-Release.ps1 -Version <x.y.z>` SHALL restore, build, run the tests, publish both executables, sign
