@@ -11,16 +11,23 @@
     <Window.CommandBindings>
         <CommandBinding Command="ApplicationCommands.Close" Executed="OnCloseCommand" />
     </Window.CommandBindings>
-    <StackPanel>
+    <!-- Header and buttons stay visible; only the middle scrolls when the window reaches the height of the work area. -->
+    <DockPanel>
         <!-- Header -->
-        <Border Background="{StaticResource Brand}" Padding="18,12">
+        <Border DockPanel.Dock="Top" Background="{StaticResource Brand}" Padding="18,12">
             <Grid>
                 <TextBlock Text="{x:Static vm:ApprovalViewModel.Header}" Foreground="White" FontWeight="SemiBold" FontSize="14" />
                 <TextBlock x:Name="Countdown" HorizontalAlignment="Right" Foreground="#7FE3D0" FontWeight="SemiBold" FontSize="13" />
             </Grid>
         </Border>
 
-        <StackPanel Margin="20,16,20,20">
+        <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Margin="20,12,20,20">
+            <Button Content="Deny" Style="{StaticResource Btn}" Click="OnDeny" />
+            <Button Content="Order" Style="{StaticResource BtnPrimary}" Click="OnOrder" Margin="8,0,0,0" />
+        </StackPanel>
+
+        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+        <StackPanel Margin="20,16,20,6">
             <StackPanel Orientation="Horizontal">
                 <Border Style="{StaticResource Pill}" Background="#FFF4CC">
                     <TextBlock Text="{x:Static vm:ApprovalViewModel.Badge}" FontSize="12" FontWeight="SemiBold" Foreground="#5C4300" />
@@ -75,11 +82,7 @@
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
-
-            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,18,0,0">
-                <Button Content="Deny" Style="{StaticResource Btn}" Click="OnDeny" />
-                <Button Content="Order" Style="{StaticResource BtnPrimary}" Click="OnOrder" Margin="8,0,0,0" />
-            </StackPanel>
         </StackPanel>
-    </StackPanel>
+        </ScrollViewer>
+    </DockPanel>
 </Window>
