@@ -259,9 +259,13 @@ public partial class App : Application, IDisposable
             _approvals.Remove(window);
             Stack();
         };
+        // Place only once the real height is known: before Show the window has no height yet, and a guessed one
+        // pushed the lower part with the buttons behind the taskbar.
+        window.SizeChanged += (_, _) => Stack();
         _approvals.Add(window);
         Stack();
         window.Show();
+        Stack();
     }
 
     /// <summary>Stacks approval windows upwards from the bottom right of the work area, near the tray.</summary>
@@ -271,8 +275,10 @@ public partial class App : Application, IDisposable
         var bottom = area.Bottom - 12;
         foreach (var w in _approvals)
         {
+            // Never taller than the work area; the middle of the window scrolls, the buttons stay visible.
+            w.MaxHeight = Math.Max(200, area.Height - 24);
             w.UpdateLayout();
-            var height = double.IsNaN(w.ActualHeight) || w.ActualHeight <= 0 ? 560 : w.ActualHeight;
+            var height = double.IsNaN(w.ActualHeight) || w.ActualHeight <= 0 ? w.MaxHeight : w.ActualHeight;
             w.Left = Math.Max(area.Left, area.Right - w.Width - 12);
             w.Top = Math.Max(area.Top, bottom - height);
             bottom = w.Top - 8;
