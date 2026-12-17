@@ -13,7 +13,11 @@ public static class EdgeArguments
             "--no-first-run",
             "--no-default-browser-check",
             "--hide-crash-restore-bubble",
-            "--disable-features=msEdgeSyncSignIn,msEdgeWelcomePage",
+            // The window sits off-screen: without these Edge treats it as occluded and freezes the page.
+            "--disable-features=msEdgeSyncSignIn,msEdgeWelcomePage,CalculateNativeWinOcclusion",
+            "--disable-backgrounding-occluded-windows",
+            "--disable-renderer-backgrounding",
+            "--disable-background-timer-throttling",
             $"--window-position={HiddenPosition},{HiddenPosition}",
             "--window-size=1000,760",
             Quote(startUrl.AbsoluteUri));
