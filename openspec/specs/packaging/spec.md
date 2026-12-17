@@ -9,6 +9,7 @@ How Snow MCP Manager and snow-mcp.exe are built, signed, released, installed per
 `SnowMcp-win-Setup.exe` SHALL install for the current user only into `%LOCALAPPDATA%\SnowMcp\`, SHALL NOT
 trigger a UAC prompt, SHALL create a Start-menu shortcut "Snow MCP Manager" and SHALL start the Manager after
 installation. Uninstall SHALL remove `%LOCALAPPDATA%\SnowMcp\` and the shortcut.
+The shortcut and both executables SHALL show the Snow MCP icon (petrol square, mint snow star).
 
 #### Scenario: Install as standard user
 - **WHEN** a standard user without admin rights runs `SnowMcp-win-Setup.exe`
