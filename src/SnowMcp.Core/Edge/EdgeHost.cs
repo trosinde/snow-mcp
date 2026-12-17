@@ -134,6 +134,12 @@ public sealed class EdgeHost(string profileDirectory, EdgeLocator locator, TimeP
         {
             throw new PageGoneException(ex.Message, ex);
         }
+        catch (TimeoutException ex)
+        {
+            // A hung Edge never recovers by itself: end it, so the renew step starts a fresh one.
+            await StopAsync().ConfigureAwait(false);
+            throw new PageGoneException(ex.Message, ex);
+        }
 
         if (result.TryGetProperty("exceptionDetails", out var details))
         {
