@@ -3,6 +3,7 @@
     <OutputType>Exe</OutputType>
     <AssemblyName>snow-mcp</AssemblyName>
     <RootNamespace>SnowMcp.Server</RootNamespace>
+    <ApplicationIcon>..\SnowMcp.Manager\Assets\app.ico</ApplicationIcon>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\SnowMcp.Core\SnowMcp.Core.csproj" />
